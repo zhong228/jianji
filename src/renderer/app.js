@@ -2194,7 +2194,7 @@ function renderHeatmap(counts = activityCounts()) {
 /* ------------------------------------------------------------------ */
 
 const NOTE_RICH_MARK = '<!--rich-->';
-const NOTE_ALLOWED_TAGS = new Set(['P', 'DIV', 'BR', 'B', 'STRONG', 'I', 'EM', 'U', 'S', 'STRIKE', 'UL', 'OL', 'LI', 'H1', 'H2', 'H3', 'BLOCKQUOTE', 'PRE', 'CODE', 'SPAN', 'IMG', 'HR', 'INPUT']);
+const NOTE_ALLOWED_TAGS = new Set(['P', 'DIV', 'BR', 'B', 'STRONG', 'I', 'EM', 'U', 'S', 'STRIKE', 'UL', 'OL', 'LI', 'H1', 'H2', 'H3', 'BLOCKQUOTE', 'PRE', 'CODE', 'SPAN', 'IMG', 'VIDEO', 'HR', 'INPUT']);
 
 function sanitizeNoteHtml(html) {
   const doc = new DOMParser().parseFromString(`<div>${String(html || '')}</div>`, 'text/html');
@@ -2214,7 +2214,8 @@ function sanitizeNoteHtml(html) {
         const name = attr.name.toLowerCase();
         const value = String(attr.value || '');
         const keep = name === 'alt' || name === 'class' || name.startsWith('data-') ||
-          (name === 'src' && /^data:image\//i.test(value)) ||
+          (name === 'src' && (/^data:image\//i.test(value) || /^jianji-video:///////i.test(value))) ||
+          (name === 'controls' && child.tagName === 'VIDEO') ||
           (name === 'style' && !/expression|javascript:|url\(/i.test(value)) ||
           ((name === 'checked' || name === 'type' || name === 'disabled') && child.tagName === 'INPUT');
         if (!keep) child.removeAttribute(attr.name);
@@ -2399,6 +2400,20 @@ function collectNoteImages() {
     .slice(0, 20);
 }
 
+function collectNoteVideos() {
+  const body = $('#note-body');
+  if (!body) return [];
+  return Array.from(body.querySelectorAll('video[data-video-path]'))
+    .map((video, index) => ({
+      type: 'video',
+      name: String(video.dataset.videoName || video.getAttribute('data-video-name') || `视频${index + 1}`),
+      path: String(video.dataset.videoPath || ''),
+      mime: String(video.dataset.videoMime || 'video/mp4')
+    }))
+    .filter((attachment) => !!attachment.path)
+    .slice(0, 12);
+}
+
 async function saveNote(silent) {
   if (noteSaving) return;
   if (silent && !noteId) return;
@@ -2425,7 +2440,7 @@ async function saveNote(silent) {
       checklist: [],
       tags,
       priority: 'normal',
-      attachments: collectNoteImages()
+      attachments: collectNoteImages().concat(collectNoteVideos())
     };
     let savedId = noteId;
     if (savedId) {
@@ -2609,6 +2624,7 @@ function noteLinkModal() {
 function markNoteDirty() {
   const noteBody = $('#note-body');
   if (noteBody && noteBody.querySelector('img')) normalizeNoteImages();
+  if (noteBody && noteBody.querySelector('video')) normalizeNoteVideos();
   setNoteStatus(noteId ? '有未保存的修改' : '点击保存创建笔记', true);
   updateNoteMeta();
   if (!noteId) return;
@@ -2972,6 +2988,145 @@ function insertNoteImage(file) {
   reader.readAsDataURL(file);
 }
 
+function hideNoteVideoTools() {
+  const tools = $('#note-video-tools');
+  if (tools) tools.classList.add('hidden');
+}
+
+function showNoteVideoTools(wrap) {
+  const tools = $('#note-video-tools');
+  if (!tools || !wrap) return;
+  tools.classList.remove('hidden');
+  const widthInput = $('#note-video-width');
+  if (widthInput) widthInput.value = String(Math.round(wrap.getBoundingClientRect().width || 320));
+}
+
+function selectNoteVideo(wrap) {
+  $$('#note-body .note-video-wrap.selected').forEach((node) => node.classList.remove('selected'));
+  hideNoteImageTools();
+  if (!wrap) { hideNoteVideoTools(); return; }
+  wrap.classList.add('selected');
+  showNoteVideoTools(wrap);
+}
+
+function normalizeNoteVideos() {
+  const body = $('#note-body');
+  if (!body) return;
+  const selectedWrap = body.querySelector('.note-video-wrap.selected');
+  const maxWidth = Math.max(240, body.clientWidth - 48);
+  Array.from(body.querySelectorAll('video')).forEach((video) => {
+    let wrap = video.closest('.note-video-wrap');
+    if (!wrap) {
+      wrap = document.createElement('span');
+      wrap.className = 'note-video-wrap';
+      if (video.parentNode) video.parentNode.insertBefore(wrap, video);
+      wrap.appendChild(video);
+    }
+    if (wrap !== selectedWrap) wrap.classList.remove('selected');
+    else wrap.classList.add('selected');
+    video.controls = true;
+    video.style.maxWidth = '100%';
+    let width = parseInt(video.style.width, 10);
+    if (!Number.isFinite(width) || width <= 0) width = Math.min(480, maxWidth);
+    video.style.width = `${Math.max(160, Math.min(width, maxWidth))}px`;
+    wrap.querySelectorAll('.note-resize-handle').forEach((node) => node.remove());
+    ['se', 'e', 's'].forEach((dir) => {
+      const handle = document.createElement('span');
+      handle.className = 'note-resize-handle';
+      handle.dataset.handle = dir;
+      handle.title = '拖动调整视频大小';
+      wrap.appendChild(handle);
+    });
+  });
+}
+
+function startNoteVideoResize(event) {
+  const handle = event.target.closest && event.target.closest('.note-resize-handle');
+  if (!handle) return;
+  const wrap = handle.closest('.note-video-wrap');
+  const video = wrap && wrap.querySelector('video');
+  if (!video) return;
+  event.preventDefault();
+  event.stopPropagation();
+  selectNoteVideo(wrap);
+  const dir = handle.dataset.handle || 'se';
+  const rect = video.getBoundingClientRect();
+  const startX = event.clientX;
+  const startY = event.clientY;
+  const startWidth = rect.width || 320;
+  const startHeight = rect.height || 180;
+  const ratio = startWidth / Math.max(1, startHeight);
+  const maxWidth = 1600;
+  const onMove = (moveEvent) => {
+    const dx = moveEvent.clientX - startX;
+    const dy = moveEvent.clientY - startY;
+    let width = startWidth;
+    if (dir === 'e') width = startWidth + dx;
+    else if (dir === 's') width = startWidth + dy * ratio;
+    else width = Math.abs(dx) >= Math.abs(dy * ratio) ? startWidth + dx : startWidth + dy * ratio;
+    width = Math.max(160, Math.min(maxWidth, width));
+    video.style.width = `${Math.round(width)}px`;
+    video.style.height = 'auto';
+  };
+  const onUp = () => {
+    document.removeEventListener('mousemove', onMove);
+    document.removeEventListener('mouseup', onUp);
+    markNoteDirty();
+    showNoteVideoTools(wrap);
+  };
+  document.addEventListener('mousemove', onMove);
+  document.addEventListener('mouseup', onUp);
+}
+
+function setSelectedVideoWidth(width) {
+  const wrap = $('#note-body .note-video-wrap.selected');
+  const video = wrap && wrap.querySelector('video');
+  if (!video) return;
+  const value = Math.max(160, Math.min(1600, Number(width) || 320));
+  video.style.width = `${value}px`;
+  markNoteDirty();
+}
+
+function removeSelectedVideo() {
+  const wrap = $('#note-body .note-video-wrap.selected');
+  if (!wrap) return;
+  wrap.remove();
+  hideNoteVideoTools();
+  markNoteDirty();
+}
+
+async function insertNoteVideo(file) {
+  if (!file || !/^video\//.test(file.type || '')) {
+    toast('无法插入', '请选择视频文件', true);
+    return;
+  }
+  if (file.size > 200 * 1024 * 1024) {
+    toast('视频过大', '单个视频请控制在 200 MB 以内', true);
+    return;
+  }
+  try {
+    const dataUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ''));
+      reader.onerror = () => reject(new Error('视频读取失败'));
+      reader.readAsDataURL(file);
+    });
+    const base64 = String(dataUrl.replace(/^data:[^;,]+;base64,/, ''));
+    const saved = await api.saveNoteVideo({ data: base64, mime: file.type || 'video/mp4', name: file.name || '视频.mp4' });
+    if (!saved || !saved.ok) throw new Error((saved && saved.error) || '视频保存失败');
+    const src = `jianji-video://local/${encodeURIComponent(saved.path)}`;
+    insertNoteHtml(`<video src="${src}" controls data-video-path="${escapeHtml(saved.path)}" data-video-name="${escapeHtml(saved.name || file.name || '视频')}" data-video-mime="${escapeHtml(saved.mime || file.type)}" style="width:480px"></video>`);
+    normalizeNoteVideos();
+    const wraps = $$('#note-body .note-video-wrap');
+    const inserted = wraps[wraps.length - 1];
+    if (inserted) selectNoteVideo(inserted);
+    markNoteDirty();
+    toast('视频已插入', '可拖动右下角手柄调整大小');
+  } catch (error) {
+    toast('插入失败', error.message || '视频无法插入', true);
+  }
+}
+
 function openNoteImageCrop(wrap) {
   const img = wrap && wrap.querySelector('img');
   if (!img) return;
@@ -3193,6 +3348,7 @@ function noteNodeToMarkdown(node) {
     case 'UL': return `${Array.from(node.children).map((li) => `- ${noteNodeToMarkdown(li).trim()}`).join('\n')}\n\n`;
     case 'OL': return `${Array.from(node.children).map((li, index) => `${index + 1}. ${noteNodeToMarkdown(li).trim()}`).join('\n')}\n\n`;
     case 'IMG': return `![${node.getAttribute('alt') || '图片'}](${node.getAttribute('src') || ''})\n\n`;
+    case 'VIDEO': return `[视频](${node.getAttribute('data-video-name') || node.getAttribute('src') || ''})\n\n`;
     case 'HR': return '\n---\n\n';
     default: return children;
   }
@@ -3297,7 +3453,19 @@ function bindNotes() {
     body.addEventListener('input', markNoteDirty);
     body.addEventListener('mousedown', startNoteImageResize);
     body.addEventListener('mousedown', startNoteImageDrag);
+    body.addEventListener('mousedown', startNoteVideoResize);
     body.addEventListener('keydown', (event) => {
+      const selectedVideo = $('#note-body .note-video-wrap.selected');
+      if (selectedVideo) {
+        if (event.key === 'Delete' || event.key === 'Backspace') {
+          event.preventDefault();
+          removeSelectedVideo();
+        } else if (event.key === 'Escape') {
+          event.preventDefault();
+          selectNoteVideo(null);
+        }
+        return;
+      }
       const selected = $('#note-body .note-image-wrap.selected');
       if (!selected) return;
       if (event.key === 'Delete' || event.key === 'Backspace') {
@@ -3309,12 +3477,19 @@ function bindNotes() {
       }
     });
     body.addEventListener('click', (event) => {
+      const video = event.target.closest && event.target.closest('video');
+      if (video) {
+        const wrap = video.closest('.note-video-wrap');
+        if (wrap) selectNoteVideo(wrap);
+        return;
+      }
       const image = event.target.closest && event.target.closest('img');
       if (image) {
         const wrap = image.closest('.note-image-wrap');
         if (wrap) selectNoteImage(wrap);
       } else if (event.target === body) {
         selectNoteImage(null);
+        selectNoteVideo(null);
       }
     });
     body.addEventListener('keyup', updateNoteToolbarState);
@@ -3329,7 +3504,10 @@ function bindNotes() {
     });
     body.addEventListener('drop', (event) => {
       const file = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
-      if (file && /^image\//.test(file.type)) {
+      if (file && /^video\//.test(file.type || '')) {
+        event.preventDefault();
+        insertNoteVideo(file);
+      } else if (file && /^image\//.test(file.type)) {
         event.preventDefault();
         insertNoteImage(file);
       }
@@ -3389,6 +3567,18 @@ function bindNotes() {
     if (file) insertNoteImage(file);
     imageInput.value = '';
   });
+  const videoBtn = $('#note-video');
+  const videoInput = $('#note-video-input');
+  if (videoBtn && videoInput) videoBtn.addEventListener('click', () => videoInput.click());
+  if (videoInput) videoInput.addEventListener('change', () => {
+    const file = videoInput.files && videoInput.files[0];
+    if (file) insertNoteVideo(file);
+    videoInput.value = '';
+  });
+  const videoWidth = $('#note-video-width');
+  if (videoWidth) videoWidth.addEventListener('change', () => setSelectedVideoWidth(videoWidth.value));
+  const videoRemove = $('#note-video-remove');
+  if (videoRemove) videoRemove.addEventListener('click', removeSelectedVideo);
   const imageLayout = $('#note-image-layout');
   if (imageLayout) imageLayout.addEventListener('click', () => {
     normalizeNoteImages();
@@ -3443,6 +3633,7 @@ function bindNotes() {
   window.addEventListener('resize', () => { hideNoteImageTools(); resizeNoteTitle(); });
   document.addEventListener('click', (event) => {
     if (!event.target.closest('.note-image-tools') && !event.target.closest('.note-image-wrap')) hideNoteImageTools();
+    if (!event.target.closest('.note-video-tools') && !event.target.closest('.note-video-wrap')) hideNoteVideoTools();
     if (noteImagePanel && !event.target.closest('.note-image-panel') && !event.target.closest('#note-image-more')) closeNoteImagePanel();
   });
   const pin = $('#note-pin');
