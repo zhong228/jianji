@@ -1,0 +1,25 @@
+# 依赖与构建产物
+node_modules/
+release-*/
+dist/
+out/
+
+# 本地用户数据与调试备份
+jianji-audio/
+backup/
+*.json.bak
+*.json.tmp
+.jianji-data.json*
+
+# 调试临时文件（点开头的截图、测试配置、临时脚本）
+.*
+!.gitignore
+clash-*.png
+v[0-9]*-*.png
+
+# Python 缓存
+__pycache__/
+*.pyc
+
+# 日志
+*.log
