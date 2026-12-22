@@ -255,6 +255,95 @@ function mimeForAudioFile(filePath) {
   return 'audio/webm';
 }
 
+function mimeForVideoFile(filePath) {
+  const ext = path.extname(String(filePath || '')).toLowerCase();
+  if (ext === '.mp4' || ext === '.m4v') return 'video/mp4';
+  if (ext === '.webm') return 'video/webm';
+  if (ext === '.ogv' || ext === '.ogg') return 'video/ogg';
+  if (ext === '.mov') return 'video/quicktime';
+  if (ext === '.mkv') return 'video/x-matroska';
+  return 'video/mp4';
+}
+
+/** Embed note video binaries into a JSON backup so copies stay self-contained. */
+function collectBackupVideoFiles(state) {
+  const files = {};
+  let index = 0;
+  for (const item of (state && state.items) || []) {
+    const payload = decodePayload(item) || {};
+    for (const attachment of (Array.isArray(payload.attachments) ? payload.attachments : [])) {
+      if (!attachment || attachment.type !== 'video' || !attachment.path) continue;
+      try {
+        if (!fs.existsSync(attachment.path)) continue;
+        index += 1;
+        const ext = path.extname(attachment.path) || (String(attachment.mime || '').includes('webm') ? '.webm' : '.mp4');
+        const key = `video-${index}${ext}`;
+        const mime = attachment.mime || mimeForVideoFile(attachment.path);
+        const data = fs.readFileSync(attachment.path);
+        files[attachment.path] = {
+          key,
+          name: attachment.name || key,
+          mime,
+          dataUrl: `data:${mime};base64,${data.toString('base64')}`
+        };
+      } catch (_) { /* keep the text-only backup when a video file is unreadable */ }
+    }
+  }
+  return files;
+}
+
+function withEmbeddedVideo(backup) {
+  const embedded = (backup && backup.videoFiles) || {};
+  const copy = JSON.parse(JSON.stringify(backup || {}));
+  for (const item of (copy.items || [])) {
+    if (typeof item.payload !== 'object' || !item.payload) continue;
+    const attachments = Array.isArray(item.payload.attachments) ? item.payload.attachments : [];
+    for (const attachment of attachments) {
+      if (!attachment || attachment.type !== 'video') continue;
+      const entry = embedded[attachment.path];
+      if (entry && entry.dataUrl) {
+        attachment.dataUrl = entry.dataUrl;
+        attachment.name = entry.name || attachment.name;
+        attachment.mime = entry.mime || attachment.mime;
+      }
+    }
+    item.payload.attachments = attachments;
+  }
+  return copy;
+}
+
+function restoreBackupVideoFiles(backup) {
+  const embedded = (backup && backup.videoFiles) || {};
+  const entries = Object.keys(embedded);
+  if (!entries.length) return backup;
+  const dir = path.join(path.dirname(store.getDataPath()), 'jianji-video');
+  fs.mkdirSync(dir, { recursive: true });
+  for (const original of entries) {
+    const entry = embedded[original];
+    if (!entry || !entry.dataUrl) continue;
+    const match = String(entry.dataUrl).match(/^data:([^;,]+);base64,([\s\S]+)$/);
+    if (!match) continue;
+    const safeKey = path.basename(entry.key || `video${path.extname(original) || '.mp4'}`);
+    const target = path.join(dir, safeKey);
+    try { fs.writeFileSync(target, Buffer.from(match[2], 'base64')); } catch (_) { continue; }
+    entry.restoredPath = target;
+  }
+  for (const item of (backup.items || [])) {
+    if (typeof item.payload !== 'object' || !item.payload) continue;
+    for (const attachment of (Array.isArray(item.payload.attachments) ? item.payload.attachments : [])) {
+      if (!attachment || attachment.type !== 'video') continue;
+      const entry = embedded[attachment.path];
+      if (entry && entry.restoredPath) {
+        attachment.path = entry.restoredPath;
+        attachment.name = entry.name || attachment.name;
+        attachment.mime = entry.mime || attachment.mime;
+        delete attachment.dataUrl;
+      }
+    }
+  }
+  return backup;
+}
+
 /** Embed audio binaries into a JSON backup so copies stay self-contained. */
 function collectBackupAudioFiles(state) {
   const files = {};
@@ -1859,6 +1948,25 @@ function registerIpc() {
     }
   });
 
+  /** Save a note video next to the data file. */
+  ipcMain.handle('note:saveVideo', async (_event, payload) => {
+    try {
+      const base64 = String((payload && payload.data) || '');
+      if (!base64) return { ok: false, error: '视频内容为空' };
+      const mime = String((payload && payload.mime) || 'video/mp4');
+      const name = String((payload && payload.name) || '').replace(/[\\/:*?"<>|]/g, '_') || 'video.mp4';
+      const ext = path.extname(name) || (mime.includes('webm') ? '.webm' : '.mp4');
+      const dir = path.join(path.dirname(store.getDataPath()), 'jianji-video');
+      await fs.promises.mkdir(dir, { recursive: true });
+      const savedName = `video-${Date.now()}-${Math.random().toString(36).slice(2, 7)}${ext}`;
+      const filePath = path.join(dir, savedName);
+      await fs.promises.writeFile(filePath, Buffer.from(base64, 'base64'));
+      return { ok: true, path: filePath, name: name, mime: mime };
+    } catch (error) {
+      return { ok: false, error: error.message };
+    }
+  });
+
   ipcMain.handle('voice:exportAudio', async (_event, targetPath) => {
     try {
       const source = String(targetPath || '');
@@ -1902,8 +2010,9 @@ function registerIpc() {
     try {
       const snapshot = store.get();
       const audioFiles = collectBackupAudioFiles(snapshot);
-      await fs.promises.writeFile(saved.filePath, JSON.stringify({ ...snapshot, audioFiles }, null, 2), 'utf8');
-      return { ok: true, path: saved.filePath, audioCount: Object.keys(audioFiles).length };
+      const videoFiles = collectBackupVideoFiles(snapshot);
+      await fs.promises.writeFile(saved.filePath, JSON.stringify({ ...snapshot, audioFiles, videoFiles }, null, 2), 'utf8');
+      return { ok: true, path: saved.filePath, audioCount: Object.keys(audioFiles).length, videoCount: Object.keys(videoFiles).length };
     } catch (error) {
       return { ok: false, error: error.message };
     }
@@ -2029,7 +2138,7 @@ function registerIpc() {
     if (opened.canceled || !opened.filePaths.length) return { ok: false, cancelled: true };
     try {
       const parsedBackup = JSON.parse(await fs.promises.readFile(opened.filePaths[0], 'utf8'));
-      const backup = withEmbeddedAudio(parsedBackup);
+      const backup = withEmbeddedVideo(withEmbeddedAudio(parsedBackup));
       if (!backup || !Array.isArray(backup.items) || !Array.isArray(backup.categories)) {
         return { ok: false, error: '不是有效的简记备份文件' };
       }
@@ -2118,6 +2227,7 @@ function registerIpc() {
         return { ok: false, error: '不是有效的简记备份文件' };
       }
       restoreBackupAudioFiles(raw);
+      restoreBackupVideoFiles(raw);
       // Let the store normalise and persist it.
       store.replace(raw);
       broadcast();
@@ -2910,6 +3020,45 @@ if (!gotLock) {
         const data = fs.readFileSync(target);
         const ext = path.extname(target).toLowerCase();
         const mimeType = ext === '.m4a' ? 'audio/mp4' : ext === '.mp3' ? 'audio/mpeg' : 'audio/webm';
+        const range = String((request.headers && request.headers.Range) || '');
+        const match = range.match(/bytes=(\d+)-(\d*)/);
+        if (match) {
+          const start = Math.min(Number(match[1]) || 0, data.length - 1);
+          const end = match[2] ? Math.min(Number(match[2]), data.length - 1) : data.length - 1;
+          return callback({
+            statusCode: 206,
+            mimeType,
+            data: data.subarray(start, end + 1),
+            headers: {
+              'Accept-Ranges': 'bytes',
+              'Content-Length': String(end - start + 1),
+              'Content-Range': `bytes ${start}-${end}/${data.length}`,
+              'Cache-Control': 'no-store'
+            }
+          });
+        }
+        return callback({
+          statusCode: 200,
+          mimeType,
+          data,
+          headers: {
+            'Accept-Ranges': 'bytes',
+            'Content-Length': String(data.length),
+            'Cache-Control': 'no-store'
+          }
+        });
+      } catch (_) {
+        return callback({ statusCode: 400, data: Buffer.alloc(0) });
+      }
+    });
+    protocol.registerBufferProtocol('jianji-video', (request, callback) => {
+      try {
+        const encoded = String(request.url || '').replace(/^jianji-video://////local////, '');
+        const target = path.resolve(decodeURIComponent(encoded));
+        const dir = path.resolve(path.join(path.dirname(store.getDataPath()), 'jianji-video'));
+        if (!target.startsWith(`${dir}${path.sep}`)) return callback({ statusCode: 403, data: Buffer.alloc(0) });
+        const data = fs.readFileSync(target);
+        const mimeType = mimeForVideoFile(target);
         const range = String((request.headers && request.headers.Range) || '');
         const match = range.match(/bytes=(\d+)-(\d*)/);
         if (match) {
