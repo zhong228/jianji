@@ -50,17 +50,19 @@
           ]
         }
       ],
-      "icon": "build/icon.ico"
+      "icon": "build/icon.ico",
+      "artifactName": "jianji-setup-${version}.exe"
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "简记"
+      "shortcutName": "简记",
+      "installDirectoryName": "jianji"
     },
     "portable": {
-      "artifactName": "简记-便携版.exe"
+      "artifactName": "jianji-portable-${version}.exe"
     },
     "asarUnpack": [
       "src/main/scripts/**/*"
