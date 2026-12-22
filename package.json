@@ -56,10 +56,10 @@
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true,
-      "createStartMenuShortcut": true,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": "always",
       "shortcutName": "简记",
-      "installDirectoryName": "jianji"
+      "include": "build/installer.nsh"
     },
     "portable": {
       "artifactName": "jianji-portable-${version}.exe"
