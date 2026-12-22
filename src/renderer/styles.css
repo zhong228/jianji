@@ -7170,3 +7170,51 @@ body.sidebar-grid .sidebar-footer #settings-btn.settings-entry {
 /* v175: 回收站与弹窗行卡片视觉修复 */
 .modal .field-row { padding: 10px 12px !important; border-radius: 10px !important; }
 :root[data-theme="dark"] .modal::after { background: linear-gradient(transparent, var(--card)) !important; }
+
+
+/* ---- 笔记视频：内联播放与拖动缩放 ---------------------------------- */
+.note-video-wrap {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  margin: 8px 0;
+  border-radius: 12px;
+  overflow: visible;
+  line-height: 0;
+}
+.note-video-wrap video {
+  display: block;
+  max-width: 100%;
+  border-radius: 12px;
+  border: 1px solid var(--glass-border, var(--line));
+  background: #000;
+  box-shadow: 0 6px 20px rgba(0,0,0,.12);
+  cursor: default;
+}
+.note-video-wrap.selected video {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.note-video-tools {
+  position: sticky;
+  bottom: 8px;
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+  padding: 6px 10px;
+  width: fit-content;
+  border: 1px solid var(--glass-border, var(--line));
+  border-radius: 12px;
+  background: var(--glass-bg-strong, var(--card));
+  box-shadow: var(--glass-shadow, var(--shadow));
+  backdrop-filter: blur(14px) saturate(165%);
+}
+.note-video-tools.hidden { display: none; }
+.note-video-tools-label { font-size: 11px; color: var(--muted); }
+.note-video-tools input[type=number] { width: 78px; height: 28px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); padding: 0 6px; font-size: 11px; }
+.note-video-tools button { width: 28px; height: 28px; display: grid; place-items: center; border: 0; border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer; }
+.note-video-tools button:hover { background: var(--accent-soft); color: var(--accent-deep); }
+.note-video-tools button svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+:root[data-theme="dark"] .note-video-wrap video { border-color: rgba(255,255,255,.14); }
