@@ -122,6 +122,7 @@ contextBridge.exposeInMainWorld('jianji', {
   exportMarkdown: () => invoke('data:exportMarkdown'),
   exportPdf: () => invoke('data:exportPdf'),
   saveVoiceAudio: (payload) => invoke('voice:saveAudio', payload),
+  saveNoteVideo: (payload) => invoke('note:saveVideo', payload),
   getVoiceAudio: (targetPath) => invoke('voice:getAudio', targetPath),
   exportVoiceAudio: (targetPath) => invoke('voice:exportAudio', targetPath),
   importData: () => invoke('data:import'),
