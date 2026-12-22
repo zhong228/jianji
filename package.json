@@ -56,8 +56,8 @@
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": "always",
-      "createStartMenuShortcut": "always",
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
       "shortcutName": "简记",
       "include": "build/installer.nsh"
     },
