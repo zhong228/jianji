@@ -105,6 +105,14 @@ function itemContent(item) {
       index: embeddedImages.length + index + 1
     }));
   if (extraImages.length) blocks = blocks.concat(extraImages);
+  const videos = attachments
+    .filter((att) => att && att.type === 'video' && att.path)
+    .map((att, index) => ({
+      type: 'video',
+      name: att.name || `视频${index + 1}`,
+      path: att.path || '',
+      mime: att.mime || ''
+    }));
   const audios = attachments
     .filter((att) => att && att.type === 'audio' && (att.path || att.dataUrl))
     .map((att, index) => ({
@@ -115,12 +123,13 @@ function itemContent(item) {
       mime: att.mime || ''
     }));
   const images = embeddedImages.concat(extraImages);
+  if (videos.length) blocks = blocks.concat(videos.map((video, index) => ({ type: 'video', name: video.name, index: images.length + audios.length + index + 1 })));
   const plain = blocks
-    .map((block) => (block.type === 'text' ? block.text : `【${block.type === 'image' ? '图片' : '语音'}${block.index || ''}】`))
+    .map((block) => (block.type === 'text' ? block.text : (block.type === 'image' ? `【图片${block.index || ''}】` : (block.type === 'video' ? `【视频${block.index || ''}】` : `【语音${block.index || ''}】`))))
     .join('\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
-  return { plain, blocks, images, audios, isRich };
+  return { plain, blocks, images, audios, videos, isRich };
 }
 
 function escapeHtmlText(value) {
@@ -136,6 +145,7 @@ function blocksToRichHtml(blocks) {
       return `<img src="${escapeHtmlText(block.dataUrl)}" alt="${escapeHtmlText(block.name || '图片')}" />`;
     }
     if (block.type === 'audio') return '';
+    if (block.type === 'video') return `<div>【视频】${escapeHtmlText(block.name || '视频')}</div>`;
     return String(block.text || '')
       .split(/\r?\n/)
       .map((line) => `<div>${escapeHtmlText(line)}</div>`)
