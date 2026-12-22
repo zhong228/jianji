@@ -1,20 +1,22 @@
 !macro preInit
-  ; 强制使用纯 ASCII 安装目录，避免中文产品名导致 NSIS 路径拼接错误
-  ; 默认值：C:/Program Files\jianji（x64）
-  ${If} $INSTDIR == ""
-    ${if} ${RunningX64}
-      SetRegView 64
-      WriteRegExpandStr HKLM "${INSTALL_REGISTRY_KEY}" InstallLocation "$PROGRAMFILES64\jianji"
-      WriteRegExpandStr HKCU "${INSTALL_REGISTRY_KEY}" InstallLocation "$PROGRAMFILES64\jianji"
-      SetRegView 32
-    ${else}
-      WriteRegExpandStr HKLM "${INSTALL_REGISTRY_KEY}" InstallLocation "$PROGRAMFILES\jianji"
-      WriteRegExpandStr HKCU "${INSTALL_REGISTRY_KEY}" InstallLocation "$PROGRAMFILES\jianji"
-    ${endIf}
-  ${EndIf}
+  ; force ASCII install location to avoid Chinese path corruption
+  SetRegView 64
+  WriteRegExpandStr HKLM "${INSTALL_REGISTRY_KEY}" InstallLocation "$PROGRAMFILES64\jianji"
+  WriteRegExpandStr HKCU "${INSTALL_REGISTRY_KEY}" InstallLocation "$PROGRAMFILES64\jianji"
+  SetRegView 32
+  WriteRegExpandStr HKLM "${INSTALL_REGISTRY_KEY}" InstallLocation "$PROGRAMFILES\jianji"
+  WriteRegExpandStr HKCU "${INSTALL_REGISTRY_KEY}" InstallLocation "$PROGRAMFILES\jianji"
 !macroend
 
 !macro customInstall
-  ; 重装时确保桌面/开始菜单快捷方式指向真实安装目录（修正中文路径残留）
-  SetOutPath "$INSTDIR"
+  ; NSIS writes a broken UninstallString when the app name is Chinese.
+  ; Rewrite it with the real $INSTDIR (ASCII path) so future upgrades work.
+  SetRegView 64
+  WriteRegStr HKCU "${INSTALL_REGISTRY_KEY}" "UninstallString" '"$INSTDIR\Uninstall 简记.exe" /currentuser'
+  WriteRegStr HKCU "${INSTALL_REGISTRY_KEY}" "InstallLocation" "$INSTDIR"
+  WriteRegStr HKLM "${INSTALL_REGISTRY_KEY}" "UninstallString" '"$INSTDIR\Uninstall 简记.exe"'
+  WriteRegStr HKLM "${INSTALL_REGISTRY_KEY}" "InstallLocation" "$INSTDIR"
+  SetRegView 32
+  WriteRegStr HKCU "${INSTALL_REGISTRY_KEY}" "UninstallString" '"$INSTDIR\Uninstall 简记.exe" /currentuser'
+  WriteRegStr HKLM "${INSTALL_REGISTRY_KEY}" "UninstallString" '"$INSTDIR\Uninstall 简记.exe"'
 !macroend
