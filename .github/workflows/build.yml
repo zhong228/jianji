@@ -25,11 +25,19 @@ jobs:
       - name: 安装依赖
         run: npm ci
 
+      - name: 确保 Electron 二进制就绪
+        shell: pwsh
+        run: |
+          node node_modules/electron/install.js
+          if (!(Test-Path node_modules/electron/dist/electron.exe)) {
+            throw "Electron 二进制下载失败：node_modules/electron/dist 不存在"
+          }
+
       - name: 校验帮助内容一致性
         run: npm run check:help
 
       - name: 打包构建（portable + nsis）
-        run: npm run dist
+        run: npm run dist -- --publish never
 
       - name: 上传构建产物
         uses: actions/upload-artifact@v4
