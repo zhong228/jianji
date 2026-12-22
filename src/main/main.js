@@ -3053,7 +3053,7 @@ if (!gotLock) {
     });
     protocol.registerBufferProtocol('jianji-video', (request, callback) => {
       try {
-        const encoded = String(request.url || '').replace(/^jianji-video://////local////, '');
+        const encoded = String(request.url || '').replace(/^jianji-video:\\local\\/, '');
         const target = path.resolve(decodeURIComponent(encoded));
         const dir = path.resolve(path.join(path.dirname(store.getDataPath()), 'jianji-video'));
         if (!target.startsWith(`${dir}${path.sep}`)) return callback({ statusCode: 403, data: Buffer.alloc(0) });
