@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'none'; form-action 'none'" />
+  <title>简记 · 桌面小窗</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    html, body.mini-page { background: transparent !important; }
+    body.mini-page::before,
+    body.mini-page::after {
+      content: none !important;
+      display: none !important;
+      background: none !important;
+      box-shadow: none !important;
+      filter: none !important;
+    }
+  </style>
+</head>
+<body class="mini-page" style="background:transparent">
+  <div class="mini-shell">
+    <div class="mini-shell-main" id="mini-shell-main">
+
+      <header class="mini-head">
+        <div class="mini-brand">
+          <span class="brand-mark">J</span>
+          <div class="mini-brand-text">
+            <strong>简记</strong>
+            <small>桌面小窗</small>
+          </div>
+        </div>
+        <div class="mini-actions">
+          <button data-action="opacity" id="mini-opacity-toggle" title="调整透明度" aria-label="调整透明度">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 010 16z"/></svg>
+          </button>
+          <button data-action="bottom" title="置底锁定（禁止拖动）" aria-label="置底锁定">
+            <svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 018 0v3"/></svg>
+          </button>
+          <button data-action="top" title="窗口前置" aria-label="窗口前置">
+            <svg viewBox="0 0 24 24"><path d="M12 4l7 5H5l7-5zM5 20h14"/></svg>
+          </button>
+          <button data-action="main" title="打开主界面" aria-label="打开主界面">
+            <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M10 4v16"/></svg>
+          </button>
+          <button data-action="close" title="关闭小窗" aria-label="关闭小窗">
+            <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <section class="mini-today" id="mini-today">
+        <div class="mini-today-date">
+          <span class="mini-kicker">TODAY</span>
+          <strong id="mini-today-title">今天</strong>
+          <span id="mini-today-sub">加载中…</span>
+        </div>
+        <div class="mini-progress-wrap">
+          <div class="mini-progress-num"><span id="mini-done-count">0</span><i>/</i><span id="mini-total-count">0</span></div>
+          <span class="mini-progress-label">本月完成</span>
+          <div class="mini-progress-bar"><span id="mini-progress-fill"></span></div>
+        </div>
+      </section>
+
+      <nav class="mini-filter" id="mini-filter" aria-label="分类筛选">
+        <button class="active mini-cat-chip" data-category="all"><span>全部</span></button>
+        <span id="mini-filter-cats"></span>
+        <button id="mini-add" class="mini-add-btn" title="新建内容到当前分类" aria-label="新建内容到当前分类">＋</button>
+      </nav>
+
+      <div class="mini-opacity" id="mini-opacity-panel">
+        <span>透明度</span>
+        <input id="mini-opacity" type="range" min="35" max="100" step="5" value="100" />
+        <span id="mini-opacity-value">100%</span>
+      </div>
+
+      <main class="mini-body">
+        <section class="mini-section mini-section-reminder">
+          <div class="mini-label">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
+            即将提醒
+            <span class="mini-badge" id="mini-reminder-badge"></span>
+          </div>
+          <div id="mini-reminders"></div>
+        </section>
+
+        <section class="mini-section mini-section-overdue" id="mini-overdue-label">
+          <div class="mini-label">
+            <svg viewBox="0 0 24 24"><path d="M12 4l9 16H3l9-16zM12 10v4M12 17v.5"/></svg>
+            已逾期
+            <span class="mini-badge warn" id="mini-overdue-badge"></span>
+          </div>
+          <div id="mini-overdue"></div>
+        </section>
+
+        <section class="mini-section mini-section-cycle" id="mini-cycle-block">
+          <div class="mini-label" id="mini-cycle-label">
+            <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 11-2.3-5.7M20 4v4h-4"/></svg>
+            本月循环任务
+            <span class="mini-badge" id="mini-cycle-badge"></span>
+          </div>
+          <div id="mini-cycles"></div>
+        </section>
+
+        <section class="mini-section mini-section-todo">
+          <div class="mini-label" id="mini-todo-label">
+            <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+            未完成待办
+            <span class="mini-badge" id="mini-todo-badge"></span>
+          </div>
+          <div id="mini-todos"></div>
+        </section>
+      </main>
+    </div>
+
+    <aside id="mini-editor-panel" class="editor-panel mini-editor-panel" aria-hidden="true">
+      <div class="editor-header">
+        <div>
+          <span id="mini-editor-kicker" class="editor-kicker">内容详情</span>
+          <h2 id="mini-editor-heading">查看内容</h2>
+        </div>
+        <button id="mini-editor-close" class="icon-btn" aria-label="关闭">
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+
+      <div id="mini-detail-view" class="editor-body mini-detail-view">
+        <div id="mini-detail-meta" class="mini-detail-meta"></div>
+        <div id="mini-detail-content" class="mini-detail-content"></div>
+        <div id="mini-detail-extra"></div>
+      </div>
+
+      <div id="mini-edit-view" class="editor-body hidden">
+        <div class="segmented full" id="mini-editor-type">
+          <button class="active" data-type="note">便签</button>
+          <button data-type="todo">待办</button>
+        </div>
+        <input id="mini-field-title" class="field title-input" placeholder="标题" maxlength="120" />
+        <textarea id="mini-field-content" class="field content-input" placeholder="写下内容，支持长文本…"></textarea>
+        <div class="editor-chars" id="mini-editor-chars">0 字</div>
+
+        <div class="field-row compact">
+          <label for="mini-field-priority">优先级</label>
+          <select id="mini-field-priority" class="field">
+            <option value="normal">普通</option>
+            <option value="high">高</option>
+            <option value="low">低</option>
+          </select>
+        </div>
+        <div class="field-row compact">
+          <label for="mini-field-tags">标签</label>
+          <input id="mini-field-tags" class="field" placeholder="用逗号分隔，例如：工作, 紧急" />
+        </div>
+        <div class="field-row">
+          <label for="mini-field-category">分类</label>
+          <select id="mini-field-category" class="field"></select>
+        </div>
+
+        <div class="reminder-card">
+          <div class="toggle-row">
+            <div><strong>定时提醒</strong><small>到点弹窗并播放提示音</small></div>
+            <label class="switch"><input type="checkbox" id="mini-field-reminder-enabled" /><span></span></label>
+          </div>
+          <div id="mini-reminder-fields" class="reminder-fields">
+            <div class="date-row">
+              <input id="mini-field-date" class="field" type="date" />
+              <input id="mini-field-time" class="field" type="time" />
+            </div>
+            <div class="field-row compact">
+              <label for="mini-field-calendar">历法</label>
+              <select id="mini-field-calendar" class="field">
+                <option value="solar">公历</option>
+                <option value="lunar">农历</option>
+              </select>
+            </div>
+            <div class="field-row compact">
+              <label for="mini-field-repeat">重复</label>
+              <select id="mini-field-repeat" class="field">
+                <option value="none">不重复</option>
+                <option value="interval">每 N 分钟</option>
+                <option value="daily">每天</option>
+                <option value="weekly">每周</option>
+                <option value="monthly">每月</option>
+                <option value="yearly">每年</option>
+                <option value="lunar">按农历每年</option>
+                <option value="lunar-monthly">按农历每月</option>
+              </select>
+            </div>
+            <div id="mini-monthday-row" class="field-row compact hidden">
+              <label for="mini-field-monthday">几号</label>
+              <select id="mini-field-monthday" class="field"></select>
+            </div>
+            <div id="mini-interval-row" class="field-row compact hidden">
+              <label for="mini-field-interval">间隔</label>
+              <input id="mini-field-interval" class="field" type="number" min="1" max="10080" value="60" />
+            </div>
+            <p id="mini-reminder-hint" class="hint">选择一个时间开始提醒</p>
+          </div>
+        </div>
+
+        <div class="toggle-row simple">
+          <div><strong>置顶显示</strong><small>固定在列表最前面</small></div>
+          <label class="switch"><input type="checkbox" id="mini-field-pinned" /><span></span></label>
+        </div>
+      </div>
+
+      <div class="editor-footer">
+        <div id="mini-detail-actions" class="mini-panel-actions">
+          <button id="mini-detail-toggle" class="ghost-btn">标记完成</button>
+          <button id="mini-detail-edit" class="primary-btn">编辑</button>
+        </div>
+        <div id="mini-edit-actions" class="mini-panel-actions hidden">
+          <button id="mini-editor-delete" class="ghost-btn danger-ghost">删除</button>
+          <button id="mini-editor-save" class="primary-btn wide">保存</button>
+        </div>
+      </div>
+    </aside>
+
+    <div id="mini-resize-grip" class="mini-resize-grip hidden" title="拖动调整小窗大小" aria-label="调整小窗大小">
+      <svg viewBox="0 0 24 24"><path d="M20 10v10H10M20 4v2M16 4v6M4 20h2M4 16h6"/></svg>
+    </div>
+    <div class="mini-bottom-handle" aria-hidden="true"></div>
+    <div class="snap-handle" aria-hidden="true"></div>
+  </div>
+  <script src="mini.js"></script>
+</body>
+</html>

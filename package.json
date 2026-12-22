@@ -1,0 +1,69 @@
+{
+  "name": "jianji-notes",
+  "version": "2.5.4",
+  "description": "本地便签 / 待办 / 提醒桌面工具",
+  "main": "src/main/main.js",
+  "author": "local",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "check:help": "node scripts/check-help-sync.js",
+    "predist": "npm run check:help",
+    "dist": "electron-builder --win --x64",
+    "pack": "electron-builder --win --x64 --dir"
+  },
+  "dependencies": {
+    "koffi": "^3.3.8",
+    "lunar-javascript": "^1.7.8"
+  },
+  "devDependencies": {
+    "electron": "^45.4.1",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.local.jianji.notes",
+    "productName": "简记",
+    "electronDist": "node_modules/electron/dist",
+    "directories": {
+      "output": "release-v174",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "scripts/**/*",
+      "build/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "简记"
+    },
+    "portable": {
+      "artifactName": "简记-便携版.exe"
+    },
+    "asarUnpack": [
+      "src/main/scripts/**/*"
+    ]
+  }
+}
