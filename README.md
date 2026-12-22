@@ -22,20 +22,23 @@
 
 需要 Node.js 22 与 npm：
 
-
+    npm ci
+    node node_modules/electron/install.js
+    npm start
 
 打包前会执行帮助中心版本一致性校验：
 
-
+    npm run check:help
+    npm run dist
 
 ## 云端构建与发布
 
 本仓库以 GitHub 为唯一源码源，构建与发布由 GitHub Actions 完成：
 
-- 推送到  或手动触发工作流：在  上执行依赖安装、Electron 二进制下载、帮助内容校验与打包，产物  上传为 Actions Artifact（含 portable 与 NSIS 安装包）。
-- 推送  标签（例如 ）：自动创建 GitHub Release 并附上安装包。
+- 推送到 main 或手动触发工作流：在 windows-latest 上执行依赖安装、Electron 二进制下载、帮助内容校验与打包，产物 jianji-win-x64 上传为 Actions Artifact（含 portable 与 NSIS 安装包）。
+- 推送 v* 标签（例如 v2.5.4）：自动创建 GitHub Release 并附上安装包。
 
-工作流文件：。CI 环境下 npm 不会自动下载 Electron 二进制，因此工作流中显式执行 。
+工作流文件：.github/workflows/build.yml。CI 环境下 npm 不会自动下载 Electron 二进制，因此工作流中显式执行 node node_modules/electron/install.js。
 
 ## 快捷键
 
