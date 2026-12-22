@@ -1,0 +1,51 @@
+name: 简记 · 云端构建与发布
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: 拉取源码
+        uses: actions/checkout@v4
+
+      - name: 安装 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: 安装依赖
+        run: npm ci
+
+      - name: 校验帮助内容一致性
+        run: npm run check:help
+
+      - name: 打包构建（portable + nsis）
+        run: npm run dist
+
+      - name: 上传构建产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: jianji-win-x64
+          path: |
+            release-v174/*.exe
+            release-v174/latest.yml
+          if-no-files-found: error
+
+      - name: 发布 Release（仅 v* 标签触发）
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: 简记 ${{ github.ref_name }}
+          generate_release_notes: true
+          files: |
+            release-v174/*.exe
+            release-v174/latest.yml
