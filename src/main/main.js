@@ -16,10 +16,10 @@ const {
   Tray
 } = require('electron');
 
-protocol.registerSchemesAsPrivileged([{
-  scheme: 'jianji-audio',
-  privileges: { standard: true, supportFetchAPI: true, stream: true, bypassCSP: true }
-}]);
+protocol.registerSchemesAsPrivileged([
+  { scheme: 'jianji-audio', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, bypassCSP: true } },
+  { scheme: 'jianji-video', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, bypassCSP: true } }
+]);
 
 const { HolidayUtil, Solar } = require('lunar-javascript');
 const store = require('./store');
@@ -3020,7 +3020,7 @@ if (!gotLock) {
         const data = fs.readFileSync(target);
         const ext = path.extname(target).toLowerCase();
         const mimeType = ext === '.m4a' ? 'audio/mp4' : ext === '.mp3' ? 'audio/mpeg' : 'audio/webm';
-        const range = String((request.headers && request.headers.Range) || '');
+        const range = String((request.headers && (request.headers.Range || request.headers.range)) || '');
         const match = range.match(/bytes=(\d+)-(\d*)/);
         if (match) {
           const start = Math.min(Number(match[1]) || 0, data.length - 1);
@@ -3053,13 +3053,13 @@ if (!gotLock) {
     });
     protocol.registerBufferProtocol('jianji-video', (request, callback) => {
       try {
-        const encoded = String(request.url || '').replace(/^jianji-video:\\local\\/, '');
+        const encoded = String(request.url || '').replace(/^jianji-video:\/\/local\//, '');
         const target = path.resolve(decodeURIComponent(encoded));
         const dir = path.resolve(path.join(path.dirname(store.getDataPath()), 'jianji-video'));
         if (!target.startsWith(`${dir}${path.sep}`)) return callback({ statusCode: 403, data: Buffer.alloc(0) });
         const data = fs.readFileSync(target);
         const mimeType = mimeForVideoFile(target);
-        const range = String((request.headers && request.headers.Range) || '');
+        const range = String((request.headers && (request.headers.Range || request.headers.range)) || '');
         const match = range.match(/bytes=(\d+)-(\d*)/);
         if (match) {
           const start = Math.min(Number(match[1]) || 0, data.length - 1);
