@@ -2214,7 +2214,7 @@ function sanitizeNoteHtml(html) {
         const name = attr.name.toLowerCase();
         const value = String(attr.value || '');
         const keep = name === 'alt' || name === 'class' || name.startsWith('data-') ||
-          (name === 'src' && (/^data:image\//i.test(value) || /^jianji-video:///////i.test(value))) ||
+          (name === 'src' && (/^data:image\//i.test(value) || /^jianji-video:/i.test(value))) ||
           (name === 'controls' && child.tagName === 'VIDEO') ||
           (name === 'style' && !/expression|javascript:|url\(/i.test(value)) ||
           ((name === 'checked' || name === 'type' || name === 'disabled') && child.tagName === 'INPUT');
