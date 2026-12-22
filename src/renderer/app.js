@@ -2215,7 +2215,7 @@ function sanitizeNoteHtml(html) {
         const value = String(attr.value || '');
         const keep = name === 'alt' || name === 'class' || name.startsWith('data-') ||
           (name === 'src' && (/^data:image\//i.test(value) || /^jianji-video:/i.test(value))) ||
-          (name === 'controls' && child.tagName === 'VIDEO') ||
+          ((name === 'controls' || name === 'playsinline' || name === 'preload') && child.tagName === 'VIDEO') ||
           (name === 'style' && !/expression|javascript:|url\(/i.test(value)) ||
           ((name === 'checked' || name === 'type' || name === 'disabled') && child.tagName === 'INPUT');
         if (!keep) child.removeAttribute(attr.name);
@@ -3025,7 +3025,10 @@ function normalizeNoteVideos() {
     if (wrap !== selectedWrap) wrap.classList.remove('selected');
     else wrap.classList.add('selected');
     video.controls = true;
-    video.style.maxWidth = '100%';
+    video.playsInline = true;
+    video.setAttribute('playsinline', '');
+    video.preload = 'metadata';
+    video.style.maxWidth = 'none';
     let width = parseInt(video.style.width, 10);
     if (!Number.isFinite(width) || width <= 0) width = Math.min(480, maxWidth);
     video.style.width = `${Math.max(160, Math.min(width, maxWidth))}px`;
@@ -3041,10 +3044,12 @@ function normalizeNoteVideos() {
 }
 
 function startNoteVideoResize(event) {
+  if (event.button !== 0) return;
   const handle = event.target.closest && event.target.closest('.note-resize-handle');
   if (!handle) return;
   const wrap = handle.closest('.note-video-wrap');
-  const video = wrap && wrap.querySelector('video');
+  if (!wrap || !wrap.classList.contains('note-video-wrap')) return;
+  const video = wrap.querySelector('video');
   if (!video) return;
   event.preventDefault();
   event.stopPropagation();
@@ -3056,7 +3061,8 @@ function startNoteVideoResize(event) {
   const startWidth = rect.width || 320;
   const startHeight = rect.height || 180;
   const ratio = startWidth / Math.max(1, startHeight);
-  const maxWidth = 1600;
+  const noteBody = $('#note-body');
+  const maxWidth = Math.max(480, (noteBody && noteBody.clientWidth ? noteBody.clientWidth - 48 : 900));
   const onMove = (moveEvent) => {
     const dx = moveEvent.clientX - startX;
     const dy = moveEvent.clientY - startY;
@@ -3082,7 +3088,9 @@ function setSelectedVideoWidth(width) {
   const wrap = $('#note-body .note-video-wrap.selected');
   const video = wrap && wrap.querySelector('video');
   if (!video) return;
-  const value = Math.max(160, Math.min(1600, Number(width) || 320));
+  const noteBody = $('#note-body');
+  const maxWidth = Math.max(480, (noteBody && noteBody.clientWidth ? noteBody.clientWidth - 48 : 900));
+  const value = Math.max(160, Math.min(maxWidth, Number(width) || 320));
   video.style.width = `${value}px`;
   markNoteDirty();
 }
@@ -3115,7 +3123,7 @@ async function insertNoteVideo(file) {
     const saved = await api.saveNoteVideo({ data: base64, mime: file.type || 'video/mp4', name: file.name || '视频.mp4' });
     if (!saved || !saved.ok) throw new Error((saved && saved.error) || '视频保存失败');
     const src = `jianji-video://local/${encodeURIComponent(saved.path)}`;
-    insertNoteHtml(`<video src="${src}" controls data-video-path="${escapeHtml(saved.path)}" data-video-name="${escapeHtml(saved.name || file.name || '视频')}" data-video-mime="${escapeHtml(saved.mime || file.type)}" style="width:480px"></video>`);
+    insertNoteHtml(`<video src="${src}" controls playsinline preload="metadata" data-video-path="${escapeHtml(saved.path)}" data-video-name="${escapeHtml(saved.name || file.name || '视频')}" data-video-mime="${escapeHtml(saved.mime || file.type)}" style="width:480px;max-width:none"></video>`);
     normalizeNoteVideos();
     const wraps = $$('#note-body .note-video-wrap');
     const inserted = wraps[wraps.length - 1];
