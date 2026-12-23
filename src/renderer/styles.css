@@ -7438,3 +7438,22 @@ body.sidebar-grid .sidebar-footer #settings-btn.settings-entry {
   opacity: 0;
   pointer-events: none;
 }
+
+
+/* ---- 笔记专注编辑布局：让 Umo Word 文档占满窗口 ------------------- */
+.notes-head-left, .notes-head-right { display: flex; align-items: center; gap: 6px; }
+.notes-mini-btn {
+  width: 24px; height: 24px; padding: 0;
+  display: inline-grid; place-items: center;
+  border: 0; border-radius: 7px;
+  background: transparent; color: var(--muted); cursor: pointer;
+}
+.notes-mini-btn:hover { background: var(--accent-soft); color: var(--accent-deep, var(--accent)); }
+.notes-mini-btn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+body.notes-focus .sidebar { display: none; }
+body.notes-focus .main-area { padding: 12px 14px 0; }
+body.notes-focus.notes-show-nav .sidebar { display: flex; }
+body.notes-focus .notes-layout { grid-template-columns: 240px 1fr; gap: 12px; }
+body.notes-focus.notes-hide-list .notes-layout { grid-template-columns: 1fr; }
+body.notes-focus.notes-hide-list .notes-sidebar { display: none; }
+body.notes-focus.notes-hide-list .notes-editor { grid-column: 1; }
