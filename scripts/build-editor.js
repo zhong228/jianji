@@ -15,3 +15,16 @@ esbuild.buildSync({
   logLevel: 'info'
 });
 console.log('note-editor.bundle.js built');
+
+esbuild.buildSync({
+  entryPoints: [path.join(root, 'src/renderer/umo-src.js')],
+  bundle: true,
+  outfile: path.join(root, 'src/renderer/umo-bundle.js'),
+  format: 'iife',
+  platform: 'browser',
+  target: ['chrome120'],
+  minify: true,
+  loader: { '.css': 'css' },
+  logLevel: 'info'
+});
+console.log('umo-bundle.js built');
