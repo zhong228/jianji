@@ -567,6 +567,16 @@ function showFloatingTools(api, hooks) {
       const widthInput = document.querySelector('#note-video-width');
       if (widthInput) widthInput.value = String(vidFound.node.attrs.width || 480);
       videoTools.classList.remove('hidden');
+      const rect = dom ? dom.getBoundingClientRect() : null;
+      if (rect) {
+        const host = editorHost.getBoundingClientRect();
+        let left = rect.left - host.left + rect.width / 2 - (videoTools.offsetWidth || 140) / 2;
+        let top = rect.top - host.top - 40;
+        left = Math.max(8, Math.min(left, host.width - (videoTools.offsetWidth || 140) - 8));
+        top = Math.max(8, top);
+        videoTools.style.left = `${left}px`;
+        videoTools.style.top = `${top}px`;
+      }
     } else {
       videoTools.classList.add('hidden');
     }
@@ -588,7 +598,7 @@ function bindToolbar(api, hooks) {
   const qs = (s) => document.querySelector(s);
   const qsa = (s) => Array.from(document.querySelectorAll(s));
 
-  qsa('.note-toolbar .note-tool[data-note-cmd]').forEach((button) => {
+  qsa('.note-word-ribbon .note-tool[data-note-cmd]').forEach((button) => {
     button.addEventListener('click', () => {
       api.run(button.dataset.noteCmd, button.dataset.value);
       if (h.onToolbarState) h.onToolbarState();
@@ -601,6 +611,13 @@ function bindToolbar(api, hooks) {
   if (fontFamily) fontFamily.addEventListener('change', () => api.run('fontName', fontFamily.value));
   const fontSize = qs('#note-font-size');
   if (fontSize) fontSize.addEventListener('change', () => api.run('fontSize', fontSize.value));
+  const blockStyle = qs('#note-block-style');
+  if (blockStyle) blockStyle.addEventListener('change', () => api.run('formatBlock', blockStyle.value));
+  qsa('.nwr-tab').forEach((tab) => tab.addEventListener('click', () => {
+    const name = tab.dataset.nwrTab;
+    qsa('.nwr-tab').forEach((t) => t.classList.toggle('active', t === tab));
+    qsa('.nwr-panel').forEach((p) => p.classList.toggle('hidden', p.dataset.nwrPanel !== name));
+  }));
 
   const linkBtn = qs('#note-link');
   if (linkBtn) linkBtn.addEventListener('click', () => {
@@ -730,7 +747,7 @@ function bindToolbar(api, hooks) {
     showTools: () => showFloatingTools(api, h),
     hideTools: hideFloatingTools,
     updateToolbarState: () => {
-      qsa('.note-toolbar .note-tool[data-note-cmd]').forEach((button) => {
+      qsa('.note-word-ribbon .note-tool[data-note-cmd]').forEach((button) => {
         const cmd = button.dataset.noteCmd;
         const map = {
           bold: 'isActive(\'bold\')', italic: 'isActive(\'italic\')',
@@ -747,6 +764,20 @@ function bindToolbar(api, hooks) {
           button.classList.toggle('active', !!active);
         }
       });
+      const blockStyle = qs('#note-block-style');
+      if (blockStyle) {
+        const e = api.editor;
+        blockStyle.value = e.isActive('heading', { level: 1 }) ? 'h1'
+          : e.isActive('heading', { level: 2 }) ? 'h2'
+          : e.isActive('heading', { level: 3 }) ? 'h3'
+          : e.isActive('blockquote') ? 'blockquote'
+          : e.isActive('codeBlock') ? 'pre' : 'p';
+      }
+      const fontSize = qs('#note-font-size');
+      if (fontSize) {
+        const size = String(api.editor.getAttributes('textStyle').fontSize || '').replace('px', '');
+        if (size) fontSize.value = size;
+      }
     }
   };
 }
