@@ -28,7 +28,7 @@ jobs:
           cache: npm
 
       - name: 安装依赖
-        run: npm ci
+        run: npm install
 
       - name: 确保 Electron 二进制就绪
         shell: pwsh
@@ -42,7 +42,7 @@ jobs:
         run: npm run check:help
 
       - name: 打包构建（portable + nsis）
-        run: npm run dist -- --publish never
+        run: npm run build:editor && npm run dist -- --publish never
 
       - name: 上传构建产物
         uses: actions/upload-artifact@v4
