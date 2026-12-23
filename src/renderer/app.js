@@ -3077,10 +3077,10 @@ function layerSelectedImage(direction) {
   markNoteDirty();
 }
 
-function replaceSelectedImage(file) {
+function replaceSelectedImage(file, pos) {
   const wrap = $('#note-body .note-image-wrap.selected');
   const img = wrap && wrap.querySelector('img');
-  if (!img || !file || !/^image\//.test(file.type)) return;
+  if ((!img && !noteImageTiptapAttrs(pos)) || !file || !/^image\//.test(file.type)) return;
   const reader = new FileReader();
   reader.onload = () => {
     const image = new Image();
@@ -3091,7 +3091,9 @@ function replaceSelectedImage(file) {
       canvas.width = Math.max(1, Math.round(image.width * scale));
       canvas.height = Math.max(1, Math.round(image.height * scale));
       canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
-      img.src = canvas.toDataURL('image/jpeg', 0.82);
+      const next = canvas.toDataURL('image/jpeg', 0.82);
+      if (noteImageTiptapUpdate({ src: next, alt: file.name || '图片' }, pos)) return;
+      img.src = next;
       markNoteDirty();
       showNoteImageTools(wrap);
     };
@@ -3102,6 +3104,12 @@ function replaceSelectedImage(file) {
 }
 
 function removeSelectedImage() {
+  if (noteEditor) {
+    noteEditor.removeImage();
+    if (noteToolkit) noteToolkit.hideTools();
+    markNoteDirty();
+    return;
+  }
   const wrap = $('#note-body .note-image-wrap.selected');
   if (!wrap) return;
   wrap.remove();
@@ -3436,15 +3444,36 @@ async function insertNoteVideo(file) {
   }
 }
 
-function openNoteImageCrop(wrap) {
+function noteImageTiptapAttrs(pos) {
+  if (!noteEditor) return null;
+  const found = pos != null
+    ? { node: noteEditor.editor.state.doc.nodeAt(pos), pos }
+    : noteEditor.getSelectedImage();
+  return found && found.node && found.node.type.name === 'noteImage' ? found : null;
+}
+
+function noteImageTiptapUpdate(attrs, pos) {
+  const found = noteImageTiptapAttrs(pos);
+  if (!found) return false;
+  noteEditor.updateImage(attrs, found.pos);
+  markNoteDirty();
+  if (noteToolkit) noteToolkit.showTools();
+  return true;
+}
+
+function openNoteImageCrop(wrapOrAttrs, pos) {
+  const found = noteImageTiptapAttrs(pos);
+  const wrap = wrapOrAttrs && wrapOrAttrs.querySelector ? wrapOrAttrs : $('#note-body .note-image-wrap.selected');
   const img = wrap && wrap.querySelector('img');
-  if (!img) return;
+  const cropSrc = found ? found.node.attrs.src : (img ? img.src : '');
+  const savedCrop = found ? found.node.attrs.crop : (wrap && wrap.dataset.crop);
+  if (!cropSrc) return;
   const modal = document.createElement('div');
   modal.className = 'note-crop-modal';
   const box = document.createElement('div');
   box.className = 'note-crop-box';
   const preview = document.createElement('img');
-  preview.src = img.src;
+  preview.src = cropSrc;
   const selection = document.createElement('div');
   selection.className = 'note-crop-selection';
   const actions = document.createElement('div');
@@ -3480,7 +3509,12 @@ function openNoteImageCrop(wrap) {
   const close = () => modal.remove();
   preview.onload = () => {
     bounds = { left: 0, top: 0, width: preview.clientWidth, height: preview.clientHeight };
-    setSelection(bounds.width * 0.12, bounds.height * 0.12, bounds.width * 0.76, bounds.height * 0.76);
+    const saved = String(savedCrop || '').split(',').map(Number);
+    if (saved.length === 4 && saved.every((n) => Number.isFinite(n) && n >= 0)) {
+      setSelection(bounds.width * saved[0], bounds.height * saved[1], bounds.width * saved[2], bounds.height * saved[3]);
+    } else {
+      setSelection(bounds.width * 0.12, bounds.height * 0.12, bounds.width * 0.76, bounds.height * 0.76);
+    }
   };
   selection.addEventListener('mousedown', (event) => {
     if (event.target.dataset.handle) return;
@@ -3532,9 +3566,19 @@ function openNoteImageCrop(wrap) {
     const ctx = canvas.getContext('2d');
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(preview, sx, sy, sw, sh, 0, 0, sw, sh);
-    img.src = canvas.toDataURL('image/jpeg', 0.88);
-    img.style.height = 'auto';
+    const cropped = canvas.toDataURL('image/jpeg', 0.88);
+    const cropMeta = [
+      bounds.left / Math.max(1, preview.clientWidth),
+      bounds.top / Math.max(1, preview.clientHeight),
+      bounds.width / Math.max(1, preview.clientWidth),
+      bounds.height / Math.max(1, preview.clientHeight)
+    ].map((v) => v.toFixed(4)).join(',');
     close();
+    if (noteImageTiptapUpdate({ src: cropped, crop: cropMeta }, pos)) return;
+    if (!img) return;
+    img.src = cropped;
+    img.style.height = 'auto';
+    if (wrap) wrap.dataset.crop = cropMeta;
     markNoteDirty();
     showNoteImageTools(wrap);
   });
@@ -3546,14 +3590,15 @@ function closeNoteImagePanel() {
   noteImagePanel = null;
 }
 
-function applyNoteImagePanel(wrap, panel) {
+function applyNoteImagePanel(wrap, panel, pos) {
   const img = wrap && wrap.querySelector('img');
-  if (!img || !panel) return;
+  if (!panel || (!img && !noteImageTiptapAttrs(pos))) return;
   const opacity = Number(panel.querySelector('[data-field="opacity"]').value) || 100;
   const border = Number(panel.querySelector('[data-field="border"]').value) || 0;
   const color = panel.querySelector('[data-field="color"]').value || '#c8462f';
   const shadow = panel.querySelector('[data-field="shadow"]').checked;
   const locked = panel.querySelector('[data-field="lock"]').checked;
+  if (noteImageTiptapUpdate({ opacity, borderWidth: border, borderColor: color, shadow, lockRatio: locked }, pos)) return;
   wrap.dataset.lockRatio = locked ? '1' : '0';
   img.style.opacity = String(opacity / 100);
   img.style.border = border > 0 ? `${border}px solid ${color}` : '';
@@ -3561,25 +3606,29 @@ function applyNoteImagePanel(wrap, panel) {
   markNoteDirty();
 }
 
-function openNoteImagePanel(wrap) {
+function openNoteImagePanel(wrapOrAttrs, pos) {
+  const found = noteImageTiptapAttrs(pos);
+  const attrs = found ? found.node.attrs : null;
+  const wrap = wrapOrAttrs && wrapOrAttrs.querySelector ? wrapOrAttrs : $('#note-body .note-image-wrap.selected');
   const img = wrap && wrap.querySelector('img');
-  if (!img) return;
+  if (!img && !attrs) return;
   closeNoteImagePanel();
   const tools = $('#note-image-tools');
-  const rect = (tools && tools.getBoundingClientRect()) || wrap.getBoundingClientRect();
+  const rect = (tools && tools.getBoundingClientRect()) || (wrap ? wrap.getBoundingClientRect() : { left: 10, bottom: 80 });
   const panel = document.createElement('div');
   panel.className = 'note-image-panel';
-  const locked = wrap.dataset.lockRatio !== '0';
-  const opacity = Math.round((parseFloat(img.style.opacity) || 1) * 100);
-  const borderMatch = /^(\d+)px/.exec(img.style.border || '');
-  const border = borderMatch ? Number(borderMatch[1]) : 0;
-  const color = /rgb/.test(img.style.borderColor) ? img.style.borderColor : '#c8462f';
+  const locked = attrs ? attrs.lockRatio !== false : wrap.dataset.lockRatio !== '0';
+  const opacity = attrs ? (Number(attrs.opacity) || 100) : Math.round((parseFloat(img.style.opacity) || 1) * 100);
+  const borderMatch = /^(\d+)px/.exec((img && img.style.border) || '');
+  const border = attrs ? (Number(attrs.borderWidth) || 0) : (borderMatch ? Number(borderMatch[1]) : 0);
+  const color = attrs ? (attrs.borderColor || '#c8462f') : (/rgb/.test(img.style.borderColor) ? img.style.borderColor : '#c8462f');
+  const hasShadow = attrs ? !!attrs.shadow : !!img.style.boxShadow;
   panel.innerHTML = `
     <h4>图片设置</h4>
     <label><span>透明度</span><input type="range" min="20" max="100" value="${opacity}" data-field="opacity"></label>
     <label><span>边框</span><input type="range" min="0" max="6" value="${border}" data-field="border"></label>
     <label><span>边框色</span><input type="color" value="#c8462f" data-field="color"></label>
-    <label><span>阴影</span><input type="checkbox" ${img.style.boxShadow ? 'checked' : ''} data-field="shadow"></label>
+    <label><span>阴影</span><input type="checkbox" ${hasShadow ? 'checked' : ''} data-field="shadow"></label>
     <label><span>锁定比例</span><input type="checkbox" ${locked ? 'checked' : ''} data-field="lock"></label>
     <div class="panel-actions">
       <button type="button" data-action="crop">裁剪</button>
@@ -3593,25 +3642,29 @@ function openNoteImagePanel(wrap) {
   noteImagePanel = panel;
   panel.style.left = `${Math.max(10, Math.min(window.innerWidth - 250, rect.left))}px`;
   panel.style.top = `${Math.max(10, rect.bottom + 8)}px`;
-  panel.querySelectorAll('input').forEach((input) => input.addEventListener('input', () => applyNoteImagePanel(wrap, panel)));
-  panel.querySelector('[data-action="crop"]').addEventListener('click', () => { closeNoteImagePanel(); openNoteImageCrop(wrap); });
-  panel.querySelector('[data-action="compress-high"]').addEventListener('click', () => compressSelectedImage(wrap, 0.85, 0.86));
-  panel.querySelector('[data-action="compress-low"]').addEventListener('click', () => compressSelectedImage(wrap, 0.6, 0.72));
+  panel.querySelectorAll('input').forEach((input) => input.addEventListener('input', () => applyNoteImagePanel(wrap, panel, pos)));
+  panel.querySelector('[data-action="crop"]').addEventListener('click', () => { closeNoteImagePanel(); openNoteImageCrop(attrs || wrap, pos); });
+  panel.querySelector('[data-action="compress-high"]').addEventListener('click', () => compressSelectedImage(wrap, 0.85, 0.86, pos));
+  panel.querySelector('[data-action="compress-low"]').addEventListener('click', () => compressSelectedImage(wrap, 0.6, 0.72, pos));
   panel.querySelector('[data-action="save"]').addEventListener('click', () => saveSelectedImage(wrap));
   panel.querySelector('[data-action="reset"]').addEventListener('click', () => {
-    img.style.opacity = '';
-    img.style.border = '';
-    img.style.boxShadow = '';
-    wrap.dataset.lockRatio = '1';
-    markNoteDirty();
+    if (!noteImageTiptapUpdate({ opacity: 100, borderWidth: 0, borderColor: '#c8462f', shadow: false, lockRatio: true }, pos)) {
+      img.style.opacity = '';
+      img.style.border = '';
+      img.style.boxShadow = '';
+      if (wrap) wrap.dataset.lockRatio = '1';
+      markNoteDirty();
+    }
     closeNoteImagePanel();
   });
   panel.querySelector('[data-action="close"]').addEventListener('click', closeNoteImagePanel);
 }
 
-function compressSelectedImage(wrap, scale, quality) {
+function compressSelectedImage(wrap, scale, quality, pos) {
+  const found = noteImageTiptapAttrs(pos);
   const img = wrap && wrap.querySelector('img');
-  if (!img) return;
+  const source = found ? found.node.attrs.src : (img ? img.src : '');
+  if (!source) return;
   const image = new Image();
   image.onload = () => {
     const canvas = document.createElement('canvas');
@@ -3620,11 +3673,13 @@ function compressSelectedImage(wrap, scale, quality) {
     const ctx = canvas.getContext('2d');
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-    img.src = canvas.toDataURL('image/jpeg', quality);
+    const next = canvas.toDataURL('image/jpeg', quality);
+    if (noteImageTiptapUpdate({ src: next }, pos)) return;
+    img.src = next;
     markNoteDirty();
     showNoteImageTools(wrap);
   };
-  image.src = img.src;
+  image.src = source;
 }
 
 function saveSelectedImage(wrap) {
@@ -3789,9 +3844,12 @@ function bindNotes() {
     noteToolkit = window.JianjiNoteEditor.bindToolbar(noteEditor, {
       onInsertImage: (file) => insertNoteImage(file),
       onInsertVideo: (file) => insertNoteVideo(file),
-      onReplaceImage: (file) => replaceSelectedImage(file),
-      onCropImage: () => { const wrap = $('#note-body .note-image-wrap.selected'); if (wrap) openNoteImageCrop(wrap); },
-      onImagePanel: () => { const wrap = $('#note-body .note-image-wrap.selected'); if (wrap) { if (noteImagePanel) closeNoteImagePanel(); else openNoteImagePanel(wrap); } },
+      onReplaceImage: (file, pos) => replaceSelectedImage(file, pos),
+      onCropImage: (attrs, pos) => openNoteImageCrop(attrs || null, pos),
+      onImagePanel: (attrs, pos) => {
+        if (noteImagePanel) closeNoteImagePanel();
+        openNoteImagePanel(attrs || null, pos);
+      },
       onFindModal: () => noteFindModal(),
       onLayoutDone: () => { markNoteDirty(); toast('图片排版已整理', '所有图片已统一宽度并居中'); },
       onToolbarState: () => updateNoteToolbarState()
