@@ -42,7 +42,9 @@
     "@tiptap/starter-kit": "^2.10.0",
     "electron": "^45.4.1",
     "electron-builder": "^26.18.0",
-    "esbuild": "^0.24.0"
+    "esbuild": "^0.24.0",
+    "vue": "^3.5.25",
+    "@umoteam/editor": "^11.1.1"
   },
   "build": {
     "appId": "com.local.jianji.notes",
