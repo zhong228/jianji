@@ -178,6 +178,7 @@ button {
   cursor: pointer;
   border: 0;
   background: none;
+  padding: 0;
 }
 
 button:focus-visible,
@@ -7236,3 +7237,15 @@ body.sidebar-grid .sidebar-footer #settings-btn.settings-entry {
 .note-body .note-video-wrap .note-resize-handle[data-handle="s"] { left: calc(50% - 6px); bottom: -6px; cursor: ns-resize; }
 .note-body .note-video-wrap .note-resize-handle[data-handle="se"] { right: -6px; bottom: -6px; cursor: nwse-resize; }
 .note-body .note-video-wrap video { cursor: pointer; }
+
+
+/* v177: 纯图标按钮居中对齐（重置浏览器默认 padding，修正图标偏右错位） */
+.icon-btn,
+.win-btn,
+.mini-head button,
+.note-image-tools button,
+.note-video-tools button,
+.shortcut-chip-icon,
+#settings-btn.settings-entry .settings-entry-icon {
+  padding: 0 !important;
+}
