@@ -2575,6 +2575,182 @@ function saveNoteSelection() {
   if (body.contains(range.commonAncestorContainer)) noteSavedRange = range.cloneRange();
 }
 
+const NOTE_FONT_SIZES = [10, 11, 12, 14, 16, 18, 20, 24, 28, 36, 48];
+
+function noteActiveRange() {
+  const body = $('#note-body');
+  const selection = window.getSelection();
+  if (!body || !selection || !selection.rangeCount) return null;
+  const range = selection.getRangeAt(0);
+  if (body.contains(range.commonAncestorContainer)) return { selection, range };
+  if (noteSavedRange && body.contains(noteSavedRange.commonAncestorContainer)) {
+    selection.removeAllRanges();
+    selection.addRange(noteSavedRange);
+    return { selection, range: noteSavedRange };
+  }
+  return null;
+}
+
+function noteTopBlock(body, node) {
+  let cur = node && node.nodeType === 1 ? node : (node && node.parentElement);
+  while (cur && cur.parentElement !== body) cur = cur.parentElement;
+  return cur && cur !== body ? cur : null;
+}
+
+/* Quill-style inline style attributor: <span style="prop: value"> */
+function noteSetInlineStyle(property, value) {
+  const body = $('#note-body');
+  const active = noteActiveRange();
+  if (!body || !active) return;
+  const { selection, range } = active;
+  if (range.collapsed) {
+    const span = document.createElement('span');
+    span.style.setProperty(property, value);
+    span.appendChild(document.createTextNode('\u200b'));
+    range.insertNode(span);
+    const next = document.createRange();
+    next.setStart(span.firstChild, 1);
+    next.collapse(true);
+    selection.removeAllRanges();
+    selection.addRange(next);
+    noteSavedRange = next.cloneRange();
+    markNoteDirty();
+    return;
+  }
+  const fragment = range.extractContents();
+  const span = document.createElement('span');
+  span.style.setProperty(property, value);
+  span.appendChild(fragment);
+  span.querySelectorAll('[style]').forEach((node) => {
+    node.style.removeProperty(property);
+    if (!node.getAttribute('style')) node.removeAttribute('style');
+  });
+  range.insertNode(span);
+  const next = document.createRange();
+  next.selectNodeContents(span);
+  selection.removeAllRanges();
+  selection.addRange(next);
+  noteSavedRange = next.cloneRange();
+  markNoteDirty();
+}
+
+/* Quill-style block indent: 24px per level via margin-left */
+function noteAdjustIndent(delta) {
+  const body = $('#note-body');
+  const active = noteActiveRange();
+  if (!body || !active) return;
+  const blocks = [];
+  const startBlock = noteTopBlock(body, active.range.startContainer);
+  if (startBlock) blocks.push(startBlock);
+  else Array.from(body.children).forEach((child) => {
+    try { if (active.range.intersectsNode(child)) blocks.push(child); } catch (_) { /* ignore */ }
+  });
+  if (!blocks.length) {
+    const p = document.createElement('p');
+    p.appendChild(document.createElement('br'));
+    body.appendChild(p);
+    blocks.push(p);
+  }
+  blocks.forEach((block) => {
+    const cur = parseInt(block.style.marginLeft, 10) || 0;
+    const next = Math.max(0, Math.min(240, cur + delta * 24));
+    if (next) block.style.marginLeft = `${next}px`;
+    else block.style.removeProperty('margin-left');
+  });
+  markNoteDirty();
+}
+
+/* Insert a block element at the top level of the note body, never nested inside <p> */
+function noteInsertBlock(html) {
+  const body = $('#note-body');
+  if (!body) return;
+  const active = noteActiveRange();
+  const temp = document.createElement('div');
+  temp.innerHTML = html;
+  const node = temp.firstElementChild;
+  if (!node) return;
+  if (active) {
+    const { selection, range } = active;
+    range.deleteContents();
+    const block = noteTopBlock(body, range.startContainer);
+    if (block && !block.textContent.trim() && !block.querySelector('img,video,table,hr')) {
+      block.replaceWith(node);
+    } else if (block) {
+      block.after(node);
+    } else if (body.lastElementChild) {
+      body.lastElementChild.after(node);
+    } else {
+      body.appendChild(node);
+    }
+    const after = document.createElement('p');
+    after.appendChild(document.createElement('br'));
+    node.after(after);
+    const next = document.createRange();
+    next.setStart(after, 0);
+    next.collapse(true);
+    selection.removeAllRanges();
+    selection.addRange(next);
+    noteSavedRange = next.cloneRange();
+  } else {
+    body.appendChild(node);
+  }
+  markNoteDirty();
+}
+
+/* Toggle block tag (p / blockquote / pre) at top level */
+function noteSetBlock(tag) {
+  const body = $('#note-body');
+  const active = noteActiveRange();
+  if (!body || !active) return;
+  const block = noteTopBlock(body, active.range.startContainer);
+  if (!block) return;
+  const target = tag.toLowerCase();
+  if (block.tagName.toLowerCase() === target) {
+    const p = document.createElement('p');
+    while (block.firstChild) p.appendChild(block.firstChild);
+    if (block.style.marginLeft) p.style.marginLeft = block.style.marginLeft;
+    block.replaceWith(p);
+  } else {
+    const el = document.createElement(target);
+    while (block.firstChild) el.appendChild(block.firstChild);
+    if (block.style.marginLeft) el.style.marginLeft = block.style.marginLeft;
+    block.replaceWith(el);
+  }
+  markNoteDirty();
+}
+
+/* Toggle bullet / ordered list without invalid <p><ul> nesting */
+function noteToggleList(tag) {
+  const body = $('#note-body');
+  const active = noteActiveRange();
+  if (!body || !active) return;
+  const block = noteTopBlock(body, active.range.startContainer);
+  if (!block) return;
+  const parent = block.closest('ul, ol');
+  const upper = tag.toUpperCase();
+  if (parent && parent.parentElement === body && parent.tagName === upper) {
+    const paragraphs = Array.from(parent.children).map((li) => {
+      const p = document.createElement('p');
+      while (li.firstChild) p.appendChild(li.firstChild);
+      return p;
+    });
+    parent.replaceWith(...paragraphs);
+  } else if (parent && parent.parentElement === body) {
+    const list = document.createElement(tag);
+    list.className = parent.className;
+    while (parent.firstChild) list.appendChild(parent.firstChild);
+    parent.replaceWith(list);
+  } else {
+    const list = document.createElement(tag);
+    const li = document.createElement('li');
+    while (block.firstChild) li.appendChild(block.firstChild);
+    if (block.style.marginLeft) li.style.marginLeft = block.style.marginLeft;
+    list.appendChild(li);
+    block.replaceWith(list);
+  }
+  markNoteDirty();
+}
+
 function noteExec(command, value) {
   const body = $('#note-body');
   if (!body) return;
@@ -3616,26 +3792,36 @@ function bindNotes() {
   $$('.note-tool[data-note-cmd]').forEach((button) => {
     button.addEventListener('click', () => {
       const command = button.dataset.noteCmd;
-      if (command === 'checklist') insertNoteHtml('<ul class="note-checklist"><li><input type="checkbox" /> 待办事项</li></ul>');
-      else if (command === 'formatBlock') noteExec('formatBlock', `<${button.dataset.value || 'p'}>`);
-      else if (command === 'hiliteColor' || command === 'foreColor') noteExec(command, button.dataset.value || '#fff2a8');
+      if (command === 'checklist') noteInsertBlock('<ul class="note-checklist"><li><input type="checkbox" /> 待办事项</li></ul>');
+      else if (command === 'formatBlock') noteSetBlock(button.dataset.value || 'p');
+      else if (command === 'hiliteColor') noteSetInlineStyle('background-color', button.dataset.value || '#fff2a8');
+      else if (command === 'foreColor') noteSetInlineStyle('color', button.dataset.value || '#ff0000');
       else if (command === 'fontSizeUp' || command === 'fontSizeDown') {
-        noteCurrentFontSize = Math.max(10, Math.min(48, noteCurrentFontSize + (command === 'fontSizeUp' ? 2 : -2)));
+        const sizes = NOTE_FONT_SIZES;
+        const idx = sizes.indexOf(noteCurrentFontSize);
+        const nextIdx = command === 'fontSizeUp'
+          ? Math.min(sizes.length - 1, idx < 0 ? 3 : idx + 1)
+          : Math.max(0, idx < 0 ? 2 : idx - 1);
+        noteCurrentFontSize = sizes[nextIdx];
         const sizeSelect = $('#note-font-size');
         if (sizeSelect) sizeSelect.value = String(noteCurrentFontSize);
-        noteExec('fontSize', `${noteCurrentFontSize}px`);
-      } else noteExec(command);
+        noteSetInlineStyle('font-size', `${noteCurrentFontSize}px`);
+      } else if (command === 'insertUnorderedList') noteToggleList('ul');
+      else if (command === 'insertOrderedList') noteToggleList('ol');
+      else if (command === 'indent') noteAdjustIndent(1);
+      else if (command === 'outdent') noteAdjustIndent(-1);
+      else noteExec(command);
       updateNoteToolbarState();
     });
   });
   const color = $('#note-color');
-  if (color) color.addEventListener('input', () => noteExec('foreColor', color.value));
+  if (color) color.addEventListener('input', () => noteSetInlineStyle('color', color.value));
   const fontFamily = $('#note-font-family');
-  if (fontFamily) fontFamily.addEventListener('change', () => noteExec('fontName', fontFamily.value));
+  if (fontFamily) fontFamily.addEventListener('change', () => noteSetInlineStyle('font-family', fontFamily.value));
   const fontSize = $('#note-font-size');
   if (fontSize) fontSize.addEventListener('change', () => {
     noteCurrentFontSize = Number(fontSize.value) || 14;
-    noteExec('fontSize', `${noteCurrentFontSize}px`);
+    noteSetInlineStyle('font-size', `${noteCurrentFontSize}px`);
   });
   const zoom = $('#note-zoom');
   if (zoom) zoom.addEventListener('change', () => {
@@ -3646,10 +3832,10 @@ function bindNotes() {
   if (linkBtn) linkBtn.addEventListener('click', noteLinkModal);
   const tableBtn = $('#note-table');
   if (tableBtn) tableBtn.addEventListener('click', () => {
-    insertNoteHtml('<table class="note-table"><tbody><tr><td><br></td><td><br></td><td><br></td></tr><tr><td><br></td><td><br></td><td><br></td></tr><tr><td><br></td><td><br></td><td><br></td></tr></tbody></table><p><br></p>');
+    noteInsertBlock('<table class="note-table"><tbody><tr><td><br></td><td><br></td><td><br></td></tr><tr><td><br></td><td><br></td><td><br></td></tr><tr><td><br></td><td><br></td><td><br></td></tr></tbody></table>');
   });
   const hrBtn = $('#note-hr');
-  if (hrBtn) hrBtn.addEventListener('click', () => insertNoteHtml('<hr /><p><br></p>'));
+  if (hrBtn) hrBtn.addEventListener('click', () => noteInsertBlock('<hr />'));
   const findBtn = $('#note-find');
   if (findBtn) findBtn.addEventListener('click', noteFindModal);
   const printBtn = $('#note-print');
