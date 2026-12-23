@@ -17,7 +17,7 @@ const options = ref({
   document: {
     title: '',
     content: '<p></p>',
-    autoSave: { enabled: false },
+    autoSave: { enabled: true, interval: 3000 },
     enableBubbleMenu: true,
     enableBlockMenu: true,
     enableMarkdown: true
@@ -25,7 +25,8 @@ const options = ref({
   async onSave(content, page, document) {
     const html = (content && content.html) || ''
     const title = (document && document.title) || ''
-    window.parent.postMessage({ type: 'jianji-umo-save', html, title, page }, '*')
+    // page 内含 Vue 响应式对象，无法被 postMessage 结构化克隆，只传纯字符串
+    window.parent.postMessage({ type: 'jianji-umo-save', html, title }, '*')
     return '已保存'
   },
   async onFileUpload(file) {
@@ -57,7 +58,6 @@ function applyOptions(data) {
   if (data.theme) api.setTheme(data.theme)
   if (typeof data.title === 'string') api.setDocument({ title: data.title })
   if (typeof data.content === 'string') api.setContent(data.content || '<p></p>', { emitUpdate: false, focusPosition: false })
-  if (data.autoSave === false) api.setDocument({ autoSave: { enabled: false } })
 }
 
 window.addEventListener('message', (event) => {
