@@ -197,6 +197,69 @@ let noteFolder = '';
 let noteFolderId = '';
 let notePinned = false;
 let noteSaveTimer = null;
+let noteMetaTimer = null;
+
+function noteManualSaveEnabled() {
+  return !!(state && state.settings && state.settings.noteManualSave);
+}
+
+function syncNoteManualSaveButton() {
+  const btn = $('#note-manual-save');
+  if (!btn) return;
+  const on = noteManualSaveEnabled();
+  btn.classList.toggle('active', on);
+  btn.title = on
+    ? '已开启手动保存：编辑后需点击「保存」按钮'
+    : '当前为自动保存：编辑后自动保存，点击可切换为手动保存';
+}
+
+function guardNoteSwitch(action) {
+  if (!noteManualSaveEnabled() || !noteDirty || !noteId) return true;
+  confirmModal('当前笔记有未保存的修改', '是否先保存再继续？关闭弹窗可留在当前笔记继续编辑。', '保存并继续', async () => {
+    await saveNote(true);
+    noteDirty = false;
+    action();
+  }, true);
+  return false;
+}
+
+function openNoteGuide() {
+  openModal(`
+    <h3>笔记功能说明</h3>
+    <div class="note-guide">
+      <section>
+        <h4>文字与格式</h4>
+        <p><b>先选中文字</b>，再点工具栏的加粗、斜体、下划线、删除线、高亮、文字颜色、上下标或清除格式。字体、字号、A- / A+ 与正文样式在第二排。</p>
+      </section>
+      <section>
+        <h4>段落与列表</h4>
+        <p>项目符号、编号列表、待办清单（可勾选完成）、左/中/右对齐、增加/减少缩进、引用、代码块与分隔线，都在工具栏中。撤销 / 重做支持 Ctrl+Z / Ctrl+Y。</p>
+      </section>
+      <section>
+        <h4>图片操作（WPS 式）</h4>
+        <p>点击工具栏「插入图片」或直接把图片拖进笔记。点击任意图片后，上方会出现<b>常显悬浮工具栏</b>：替换、裁剪、对齐、文字环绕、宽度、左右旋转、上移/下移图层与删除；也可拖图片上的<b>圆形手柄</b>直接缩放。点工具栏里任意功能、或点其他地方后工具栏才会关闭。「整理图片排版」可一键统一宽度并居中。</p>
+      </section>
+      <section>
+        <h4>视频操作</h4>
+        <p>点击「插入视频」或直接把视频拖进笔记。点击视频后可输入宽度或删除，拖动右下角/右侧/底部手柄可调整播放窗大小；导出备份时视频会自动一起打包，导入时自动还原。</p>
+      </section>
+      <section>
+        <h4>表格、查找与打印</h4>
+        <p>「插入链接」「插入表格」「查找替换（Ctrl+F）」「打印当前笔记」和「页面缩放」位于第二排右侧。搜索笔记请使用左侧「搜索笔记」框与「全部文件夹」筛选。</p>
+      </section>
+      <section>
+        <h4>保存方式</h4>
+        <p>底部「手动保存」按钮默认关闭，即编辑后约 1 秒自动保存；开启后<b>只有点「保存」按钮才会写入</b>，切换或新建笔记时会提示先保存，避免丢失内容。</p>
+      </section>
+    </div>
+    <div class="modal-actions">
+      <button class="primary-btn" data-guide-close type="button">知道了</button>
+    </div>
+  `, (modal, close) => {
+    const btn = $('[data-guide-close]', modal);
+    if (btn) btn.addEventListener('click', close);
+  });
+}
 let noteSavedRange = null;
 let noteCurrentFontSize = 14;
 
@@ -1433,6 +1496,7 @@ function applyState(next) {
   if (miniBtn) miniBtn.classList.toggle('active', !!state.settings.showMini);
   const semanticToggle = $('#semantic-toggle');
   if (semanticToggle) semanticToggle.classList.toggle('active', !!state.settings.semanticSearch);
+  syncNoteManualSaveButton();
   calendarInfoCache.clear();
   calendarYearCache.clear();
   renderSidebar();
@@ -2194,7 +2258,7 @@ function renderHeatmap(counts = activityCounts()) {
 /* ------------------------------------------------------------------ */
 
 const NOTE_RICH_MARK = '<!--rich-->';
-const NOTE_ALLOWED_TAGS = new Set(['P', 'DIV', 'BR', 'B', 'STRONG', 'I', 'EM', 'U', 'S', 'STRIKE', 'UL', 'OL', 'LI', 'H1', 'H2', 'H3', 'BLOCKQUOTE', 'PRE', 'CODE', 'SPAN', 'IMG', 'VIDEO', 'HR', 'INPUT']);
+const NOTE_ALLOWED_TAGS = new Set(['P', 'DIV', 'BR', 'B', 'STRONG', 'I', 'EM', 'U', 'S', 'STRIKE', 'UL', 'OL', 'LI', 'H1', 'H2', 'H3', 'BLOCKQUOTE', 'PRE', 'CODE', 'SPAN', 'IMG', 'VIDEO', 'TABLE', 'TBODY', 'THEAD', 'TR', 'TD', 'TH', 'HR', 'INPUT']);
 
 function sanitizeNoteHtml(html) {
   const doc = new DOMParser().parseFromString(`<div>${String(html || '')}</div>`, 'text/html');
@@ -2328,7 +2392,7 @@ function updateNoteMeta() {
   const body = $('#note-body');
   const count = $('#note-count');
   if (body && count) {
-    const text = notePlainText(body.innerHTML);
+    const text = (body.innerText || body.textContent || '').trim();
     count.textContent = `${text.length} 字`;
   }
 }
@@ -2342,6 +2406,7 @@ function resizeNoteTitle() {
 }
 
 function openNote(id) {
+  if (!guardNoteSwitch(() => openNote(id))) return;
   const item = state.items.find((entry) => entry.id === id && entry.type === 'note');
   if (!item) return;
   noteId = item.id;
@@ -2354,6 +2419,7 @@ function openNote(id) {
   if (body) {
     body.innerHTML = noteHtml(item);
     normalizeNoteImages();
+    normalizeNoteVideos();
   }
   if (tags) tags.value = Array.isArray(item.tags) ? item.tags.join(', ') : '';
   noteFolderId = item.categoryId || noteFolderId;
@@ -2366,6 +2432,7 @@ function openNote(id) {
 }
 
 async function newNote() {
+  if (!guardNoteSwitch(() => newNote())) return;
   if (noteDirty && noteId) await saveNote(true);
   clearTimeout(noteSaveTimer);
   noteId = null;
@@ -2420,8 +2487,10 @@ async function saveNote(silent) {
   const title = ($('#note-title') && $('#note-title').value.trim()) || '无标题笔记';
   const body = $('#note-body');
   if (!body) return;
-  $$('#note-body .note-image-wrap.selected').forEach((node) => node.classList.remove('selected'));
-  hideNoteImageTools();
+  if (!silent) {
+    $$('#note-body .note-image-wrap.selected').forEach((node) => node.classList.remove('selected'));
+    hideNoteImageTools();
+  }
   const html = sanitizeNoteHtml(body.innerHTML);
   const categories = unlockedCategories();
   const categoryId = noteFolderId || (categories[0] ? categories[0].id : '');
@@ -2450,11 +2519,26 @@ async function saveNote(silent) {
       savedId = typeof result === 'string' ? result : (result && result.id);
     }
     noteId = savedId || noteId;
-    state = await api.getState();
-    renderSidebar();
-    renderNotes();
+    const savedAt = new Date().toISOString();
+    if (silent && savedId && Array.isArray(state.items)) {
+      const current = state.items.find((entry) => entry.id === savedId);
+      if (current) {
+        current.title = title;
+        current.updatedAt = savedAt;
+        if (current.payload && typeof current.payload === 'object') {
+          current.payload.content = payload.content;
+          current.payload.tags = tags;
+          current.payload.attachments = payload.attachments;
+        }
+      }
+      renderNoteFolders();
+    } else {
+      state = await api.getState();
+      renderSidebar();
+      renderNotes();
+    }
     const time = $('#note-time');
-    if (time) time.textContent = formatDateTime(new Date().toISOString());
+    if (time) time.textContent = formatDateTime(savedAt);
     updateNoteMeta();
     setNoteStatus('已保存', false);
     if (!silent) toast('已保存', title);
@@ -2500,7 +2584,7 @@ function noteExec(command, value) {
     selection.removeAllRanges();
     selection.addRange(noteSavedRange);
   }
-  const styled = command === 'fontName' || command === 'fontSize';
+  const styled = command === 'fontName' || command === 'fontSize' || command === 'hiliteColor' || command === 'foreColor' || command === 'backColor';
   document.execCommand('styleWithCSS', false, styled);
   document.execCommand(command, false, value || null);
   document.execCommand('styleWithCSS', false, false);
@@ -2622,14 +2706,12 @@ function noteLinkModal() {
 }
 
 function markNoteDirty() {
-  const noteBody = $('#note-body');
-  if (noteBody && noteBody.querySelector('img')) normalizeNoteImages();
-  if (noteBody && noteBody.querySelector('video')) normalizeNoteVideos();
   setNoteStatus(noteId ? '有未保存的修改' : '点击保存创建笔记', true);
-  updateNoteMeta();
-  if (!noteId) return;
+  clearTimeout(noteMetaTimer);
+  noteMetaTimer = setTimeout(updateNoteMeta, 180);
+  if (!noteId || noteManualSaveEnabled()) return;
   clearTimeout(noteSaveTimer);
-  noteSaveTimer = setTimeout(() => saveNote(true), 900);
+  noteSaveTimer = setTimeout(() => saveNote(true), 1200);
 }
 
 function insertNoteHtml(html) {
@@ -2637,6 +2719,11 @@ function insertNoteHtml(html) {
   if (!body) return;
   body.focus();
   const selection = window.getSelection();
+  if (noteSavedRange && body.contains(noteSavedRange.commonAncestorContainer) && selection &&
+      (!selection.rangeCount || !body.contains(selection.getRangeAt(0).commonAncestorContainer))) {
+    selection.removeAllRanges();
+    selection.addRange(noteSavedRange);
+  }
   if (selection && selection.rangeCount) {
     const range = selection.getRangeAt(0);
     if (body.contains(range.commonAncestorContainer)) {
@@ -3530,7 +3617,7 @@ function bindNotes() {
     button.addEventListener('click', () => {
       const command = button.dataset.noteCmd;
       if (command === 'checklist') insertNoteHtml('<ul class="note-checklist"><li><input type="checkbox" /> 待办事项</li></ul>');
-      else if (command === 'formatBlock') noteExec('formatBlock', button.dataset.value || 'p');
+      else if (command === 'formatBlock') noteExec('formatBlock', `<${button.dataset.value || 'p'}>`);
       else if (command === 'hiliteColor' || command === 'foreColor') noteExec(command, button.dataset.value || '#fff2a8');
       else if (command === 'fontSizeUp' || command === 'fontSizeDown') {
         noteCurrentFontSize = Math.max(10, Math.min(48, noteCurrentFontSize + (command === 'fontSizeUp' ? 2 : -2)));
@@ -3636,9 +3723,21 @@ function bindNotes() {
   });
   const imageRemove = $('#note-image-remove');
   if (imageRemove) imageRemove.addEventListener('click', removeSelectedImage);
+  const noteImageToolsBar = $('#note-image-tools');
+  if (noteImageToolsBar) {
+    noteImageToolsBar.addEventListener('click', (event) => {
+      if (event.target.closest('button')) setTimeout(hideNoteImageTools, 0);
+    });
+    noteImageToolsBar.addEventListener('change', () => hideNoteImageTools());
+  }
+  const repositionImageTools = () => {
+    const tools = $('#note-image-tools');
+    const wrap = $('#note-body .note-image-wrap.selected');
+    if (tools && wrap && !tools.classList.contains('hidden')) showNoteImageTools(wrap);
+  };
   const noteDoc = $('#note-doc');
-  if (noteDoc) noteDoc.addEventListener('scroll', hideNoteImageTools);
-  window.addEventListener('resize', () => { hideNoteImageTools(); resizeNoteTitle(); });
+  if (noteDoc) noteDoc.addEventListener('scroll', repositionImageTools);
+  window.addEventListener('resize', () => { repositionImageTools(); resizeNoteTitle(); });
   document.addEventListener('click', (event) => {
     if (!event.target.closest('.note-image-tools') && !event.target.closest('.note-image-wrap')) hideNoteImageTools();
     if (!event.target.closest('.note-video-tools') && !event.target.closest('.note-video-wrap')) hideNoteVideoTools();
@@ -3650,6 +3749,26 @@ function bindNotes() {
   if (exportBtn) exportBtn.addEventListener('click', exportNoteMarkdown);
   const save = $('#note-save');
   if (save) save.addEventListener('click', () => saveNote(false));
+  const manualSaveBtn = $('#note-manual-save');
+  if (manualSaveBtn) manualSaveBtn.addEventListener('click', async () => {
+    const next = !noteManualSaveEnabled();
+    try {
+      const nextState = await api.updateSettings({ noteManualSave: next });
+      if (nextState) state = nextState;
+      syncNoteManualSaveButton();
+      if (next) {
+        clearTimeout(noteSaveTimer);
+        toast('已开启手动保存', '编辑笔记后需点击「保存」按钮才会保存');
+      } else {
+        toast('已恢复自动保存', '编辑笔记后会自动保存');
+      }
+    } catch (error) {
+      toast('设置失败', error.message || '请稍后重试', true);
+    }
+  });
+  syncNoteManualSaveButton();
+  const helpBtn = $('#note-help');
+  if (helpBtn) helpBtn.addEventListener('click', openNoteGuide);
   const remove = $('#note-delete');
   if (remove) remove.addEventListener('click', deleteNote);
 }
