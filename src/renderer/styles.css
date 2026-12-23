@@ -7249,3 +7249,10 @@ body.sidebar-grid .sidebar-footer #settings-btn.settings-entry {
 #settings-btn.settings-entry .settings-entry-icon {
   padding: 0 !important;
 }
+
+/* v178: 笔记功能说明弹窗 */
+.note-guide { display: flex; flex-direction: column; gap: 12px; max-height: 62vh; overflow-y: auto; padding-right: 4px; }
+.note-guide section { padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--soft-bg, var(--card)); }
+.note-guide h4 { margin: 0 0 6px; font-size: 13px; font-weight: 700; color: var(--accent-deep, var(--ink)); }
+.note-guide p { margin: 0; font-size: 12px; line-height: 1.75; color: var(--ink-2, var(--muted)); }
+.note-guide b { color: var(--ink); font-weight: 650; }
