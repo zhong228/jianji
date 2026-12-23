@@ -7418,3 +7418,23 @@ body.sidebar-grid .sidebar-footer #settings-btn.settings-entry {
   stroke-linejoin: round;
 }
 .win-btn.settings-btn:hover { background: var(--accent-soft); color: var(--accent-deep, var(--accent)); }
+
+
+/* ---- Umo Word 文档编辑器嵌入 -------------------------------------- */
+.note-umo-frame {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  border: 0;
+  background: var(--card);
+}
+.note-umo-mirror {
+  position: absolute;
+  left: -10000px;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
