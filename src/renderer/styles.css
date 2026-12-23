@@ -7307,13 +7307,12 @@ body.sidebar-grid .sidebar-footer #settings-btn.settings-entry {
 .nwr-body {
   display: flex;
   align-items: stretch;
-  min-height: 58px;
+  flex-wrap: wrap;
+  min-height: 56px;
   padding: 5px 10px 4px;
-  overflow-x: auto;
-  scrollbar-width: none;
+  row-gap: 2px;
 }
-.nwr-body::-webkit-scrollbar { display: none; }
-.nwr-panel { display: flex; align-items: stretch; gap: 0; }
+.nwr-panel { display: flex; align-items: stretch; flex-wrap: wrap; row-gap: 2px; }
 .nwr-panel.hidden { display: none; }
 .nwr-group {
   display: flex;
@@ -7321,7 +7320,7 @@ body.sidebar-grid .sidebar-footer #settings-btn.settings-entry {
   align-items: center;
   justify-content: center;
   gap: 3px;
-  padding: 0 10px;
+  padding: 0 8px;
   border-right: 1px solid var(--line);
   flex: none;
 }
@@ -7339,8 +7338,8 @@ body.sidebar-grid .sidebar-footer #settings-btn.settings-entry {
   align-items: center;
   justify-content: center;
   gap: 4px;
-  width: 27px;
-  height: 27px;
+  width: 25px;
+  height: 25px;
   padding: 0;
   border: 0;
   border-radius: 6px;
@@ -7358,7 +7357,7 @@ body.sidebar-grid .sidebar-footer #settings-btn.settings-entry {
 .note-word-ribbon .note-tool.note-letter.underline { text-decoration: underline; }
 .note-word-ribbon .note-tool.note-letter.strike { text-decoration: line-through; }
 .note-word-ribbon .note-select {
-  height: 27px;
+  height: 25px;
   border: 1px solid var(--line);
   border-radius: 6px;
   background: var(--card);
@@ -7367,9 +7366,9 @@ body.sidebar-grid .sidebar-footer #settings-btn.settings-entry {
   padding: 0 4px;
   outline: none;
 }
-.nwr-style { width: 74px; }
-.nwr-font { width: 84px; }
-.nwr-size { width: 44px; }
+.nwr-style { width: 66px; }
+.nwr-font { width: 76px; }
+.nwr-size { width: 40px; }
 .nwr-zoom { width: 68px; }
 .note-word-ribbon .note-color { position: relative; overflow: hidden; }
 .note-word-ribbon .note-color input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
@@ -7401,3 +7400,21 @@ body.sidebar-grid .sidebar-footer #settings-btn.settings-entry {
 }
 .note-image-tools select { height: 24px; font-size: 11px; }
 :root[data-theme="dark"] .note-word-ribbon { box-shadow: none; }
+
+
+/* ---- 右上角齿轮设置按钮 + 功能区换行兜底 -------------------------- */
+.win-btn.settings-btn {
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+}
+.win-btn.settings-btn svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.win-btn.settings-btn:hover { background: var(--accent-soft); color: var(--accent-deep, var(--accent)); }
