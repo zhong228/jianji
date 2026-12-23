@@ -2424,12 +2424,17 @@ function noteUmoTheme() {
 }
 
 function noteUmoLoad(item) {
+  const title = (item && item.title) || '';
+  const content = item ? noteHtml(item) : '<p></p>';
+  const mirrorTitle = $('#note-title');
+  const mirrorBody = $('#note-body');
+  if (mirrorTitle) mirrorTitle.value = title;
+  if (mirrorBody) mirrorBody.innerHTML = content;
   const payload = {
     type: 'jianji-umo-load',
-    title: (item && item.title) || '',
-    content: item ? noteHtml(item) : '<p></p>',
-    theme: noteUmoTheme(),
-    autoSave: false
+    title,
+    content,
+    theme: noteUmoTheme()
   };
   noteUmoLoadedId = (item && item.id) || null;
   if (noteUmoReady) noteUmoPost(payload);
