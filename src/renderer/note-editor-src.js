@@ -5,7 +5,6 @@ import TextStyle from '@tiptap/extension-text-style';
 import Color from '@tiptap/extension-color';
 import Highlight from '@tiptap/extension-highlight';
 import FontFamily from '@tiptap/extension-font-family';
-import FontSize from '@tiptap/extension-font-size';
 import TextAlign from '@tiptap/extension-text-align';
 import Table from '@tiptap/extension-table';
 import TableRow from '@tiptap/extension-table-row';
@@ -315,6 +314,28 @@ const NoteVideo = Node.create({
   }
 });
 
+const NoteFontSize = Extension.create({
+  name: 'noteFontSize',
+  addGlobalAttributes() {
+    return [{
+      types: ['textStyle'],
+      attributes: {
+        fontSize: {
+          default: null,
+          parseHTML: (element) => element.style.fontSize || null,
+          renderHTML: (attributes) => attributes.fontSize ? { style: `font-size: ${attributes.fontSize}` } : {}
+        }
+      }
+    }];
+  },
+  addCommands() {
+    return {
+      setFontSize: (size) => ({ chain }) => chain().setMark('textStyle', { fontSize: String(size) }).run(),
+      unsetFontSize: () => ({ chain }) => chain().setMark('textStyle', { fontSize: null }).removeEmptyTextStyle().run()
+    };
+  }
+});
+
 function buildExtensions() {
   return [
     StarterKit.configure({ heading: { levels: [1, 2, 3] } }),
@@ -323,7 +344,7 @@ function buildExtensions() {
     Color,
     Highlight.configure({ multicolor: true }),
     FontFamily,
-    FontSize,
+    NoteFontSize,
     TextAlign.configure({ types: ['heading', 'paragraph'] }),
     Subscript,
     Superscript,
