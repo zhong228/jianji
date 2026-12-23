@@ -241,23 +241,23 @@
                   <button class="note-tool note-letter underline" data-note-cmd="underline" title="下划线" type="button">U</button>
                   <button class="note-tool note-letter strike" data-note-cmd="strikeThrough" title="删除线" type="button">S</button>
                   <span class="note-sep"></span>
-                  <button class="note-tool" data-note-cmd="hiliteColor" data-value="#fff2a8" title="高亮" type="button"><svg viewBox="0 0 24 24"><path d="M4 20h16M6 16l10-10 4 4-10 10H6z"/></svg></button>
-                  <label class="note-tool note-color" title="文字颜色"><svg viewBox="0 0 24 24"><path d="M5 20h14M8 16l5-12 5 12"/></svg><input id="note-color" type="color" value="#2f6fed" /></label>
+                  <button class="note-tool" data-note-cmd="hiliteColor" data-value="#fff2a8" title="文字高亮（先选中文字）" type="button"><svg viewBox="0 0 24 24"><path d="M4 20h16M6 16l10-10 4 4-10 10H6z"/></svg></button>
+                  <label class="note-tool note-color" title="文字颜色（先选中文字）"><svg viewBox="0 0 24 24"><path d="M5 20h14M8 16l5-12 5 12"/></svg><input id="note-color" type="color" value="#2f6fed" /></label>
                   <span class="note-sep"></span>
                   <button class="note-tool" data-note-cmd="formatBlock" data-value="blockquote" title="引用" type="button"><svg viewBox="0 0 24 24"><path d="M7 6h5v5H9c0 3-1 4-4 5M16 6h5v5h-3c0 3-1 4-4 5"/></svg></button>
                   <button class="note-tool" data-note-cmd="formatBlock" data-value="pre" title="代码块" type="button"><svg viewBox="0 0 24 24"><path d="M9 8l-4 4 4 4M15 8l4 4-4 4"/></svg></button>
                   <button class="note-tool" data-note-cmd="insertUnorderedList" title="项目符号" type="button"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg></button>
                   <button class="note-tool" data-note-cmd="insertOrderedList" title="编号列表" type="button"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M3 5h2v4M3 9h3M3 12h3l-3 4h3"/></svg></button>
-                  <button class="note-tool" data-note-cmd="checklist" title="待办清单" type="button"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="6" height="6" rx="1"/><path d="M5 7l1.5 1.5L8 6M12 7h9M3 14h6M12 17h9"/></svg></button>
+                  <button class="note-tool" data-note-cmd="checklist" title="待办清单：可勾选完成" type="button"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="6" height="6" rx="1"/><path d="M5 7l1.5 1.5L8 6M12 7h9M3 14h6M12 17h9"/></svg></button>
                   <span class="note-sep"></span>
                   <button class="note-tool" data-note-cmd="justifyLeft" title="左对齐" type="button"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 10h10M4 14h16M4 18h10"/></svg></button>
                   <button class="note-tool" data-note-cmd="justifyCenter" title="居中" type="button"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 10h10M4 14h16M7 18h10"/></svg></button>
                   <button class="note-tool" data-note-cmd="justifyRight" title="右对齐" type="button"><svg viewBox="0 0 24 24"><path d="M4 6h16M10 10h10M4 14h16M10 18h10"/></svg></button>
                   <span class="note-sep"></span>
-                  <button class="note-tool" id="note-video" title="插入视频" type="button"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/></svg></button>
+                  <button class="note-tool" id="note-video" title="插入视频（也可直接把视频拖进笔记）" type="button"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/></svg></button>
                   <input id="note-video-input" type="file" accept="video/*" hidden />
-                  <button class="note-tool" id="note-image" title="插入图片" type="button"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M4 18l5-5 4 4 3-3 4 4"/></svg></button>
-                  <button class="note-tool" id="note-image-layout" title="整理图片排版" type="button"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="12" rx="2"/><path d="M7 16v4M17 16v4M4 20h16"/></svg></button>
+                  <button class="note-tool" id="note-image" title="插入图片（也可直接把图片拖进笔记）" type="button"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M4 18l5-5 4 4 3-3 4 4"/></svg></button>
+                  <button class="note-tool" id="note-image-layout" title="整理图片排版：统一宽度并居中所有图片" type="button"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="12" rx="2"/><path d="M7 16v4M17 16v4M4 20h16"/></svg></button>
                   <input id="note-image-input" type="file" accept="image/*" hidden />
                 </div>
 
@@ -290,7 +290,7 @@
                   <button class="note-tool" id="note-link" title="插入链接" type="button"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 007 0l2-2a5 5 0 00-7-7l-1 1M14 11a5 5 0 00-7 0l-2 2a5 5 0 007 7l1-1"/></svg></button>
                   <button class="note-tool" id="note-table" title="插入表格" type="button"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16M15 4v16"/></svg></button>
                   <button class="note-tool" id="note-hr" title="插入分隔线" type="button"><svg viewBox="0 0 24 24"><path d="M4 12h16"/></svg></button>
-                  <button class="note-tool" id="note-find" title="查找替换" type="button"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21M8 10.5h5"/></svg></button>
+                  <button class="note-tool" id="note-find" title="查找替换（Ctrl+F）" type="button"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21M8 10.5h5"/></svg></button>
                   <span class="note-sep"></span>
                   <button class="note-tool" id="note-print" title="打印当前笔记" type="button"><svg viewBox="0 0 24 24"><path d="M7 8V3h10v5M7 17H5a2 2 0 01-2-2v-5a2 2 0 012-2h14a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><path d="M7 14h10v7H7z"/></svg></button>
                   <select id="note-zoom" class="note-select note-zoom" title="页面缩放" aria-label="页面缩放">
@@ -298,6 +298,7 @@
                     <option value="1" selected>100%</option><option value="1.1">110%</option>
                     <option value="1.25">125%</option><option value="1.5">150%</option>
                   </select>
+                  <button class="note-tool" id="note-help" title="笔记功能使用说明" type="button"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 114 2c-1 .7-1.5 1.2-1.5 2.5"/><circle cx="12" cy="17" r=".8" fill="currentColor" stroke="none"/></svg></button>
                 </div>
                 </div>
 
@@ -356,6 +357,7 @@
                   <button id="note-pin" class="note-text-btn" type="button">置顶</button>
                   <button id="note-export" class="note-text-btn" type="button">导出 MD</button>
                   <button id="note-delete" class="danger-ghost" type="button">删除</button>
+                  <button id="note-manual-save" class="note-text-btn" type="button" title="开启后需点击保存按钮才会保存">手动保存</button>
                   <button id="note-save" class="primary-btn small" type="button">保存</button>
                 </div>
               </div>
