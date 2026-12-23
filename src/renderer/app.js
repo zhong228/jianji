@@ -2260,7 +2260,7 @@ function renderHeatmap(counts = activityCounts()) {
 /* ------------------------------------------------------------------ */
 
 const NOTE_RICH_MARK = '<!--rich-->';
-const NOTE_ALLOWED_TAGS = new Set(['P', 'DIV', 'BR', 'B', 'STRONG', 'I', 'EM', 'U', 'S', 'STRIKE', 'UL', 'OL', 'LI', 'H1', 'H2', 'H3', 'BLOCKQUOTE', 'PRE', 'CODE', 'SPAN', 'IMG', 'VIDEO', 'TABLE', 'TBODY', 'THEAD', 'TR', 'TD', 'TH', 'HR', 'INPUT', 'SUB', 'SUP', 'A']);
+const NOTE_ALLOWED_TAGS = new Set(['P', 'DIV', 'BR', 'B', 'STRONG', 'I', 'EM', 'U', 'S', 'STRIKE', 'UL', 'OL', 'LI', 'H1', 'H2', 'H3', 'BLOCKQUOTE', 'PRE', 'CODE', 'SPAN', 'IMG', 'VIDEO', 'TABLE', 'TBODY', 'THEAD', 'TR', 'TD', 'TH', 'COLGROUP', 'COL', 'MARK', 'HR', 'INPUT', 'SUB', 'SUP', 'A']);
 
 function sanitizeNoteHtml(html) {
   const doc = new DOMParser().parseFromString(`<div>${String(html || '')}</div>`, 'text/html');
