@@ -231,75 +231,150 @@
               </aside>
 
               <div class="notes-editor">
-                <div class="note-toolbars">
-                <div class="note-toolbar">
-                  <button class="note-tool" data-note-cmd="undo" title="撤销" type="button"><svg viewBox="0 0 24 24"><path d="M9 7L4 12l5 5M4 12h10a6 6 0 010 12"/></svg></button>
-                  <button class="note-tool" data-note-cmd="redo" title="重做" type="button"><svg viewBox="0 0 24 24"><path d="M15 7l5 5-5 5M20 12H10a6 6 0 000 12"/></svg></button>
-                  <span class="note-sep"></span>
-                  <button class="note-tool note-letter" data-note-cmd="bold" title="加粗" type="button">B</button>
-                  <button class="note-tool note-letter italic" data-note-cmd="italic" title="斜体" type="button">I</button>
-                  <button class="note-tool note-letter underline" data-note-cmd="underline" title="下划线" type="button">U</button>
-                  <button class="note-tool note-letter strike" data-note-cmd="strikeThrough" title="删除线" type="button">S</button>
-                  <span class="note-sep"></span>
-                  <button class="note-tool" data-note-cmd="hiliteColor" data-value="#fff2a8" title="文字高亮（先选中文字）" type="button"><svg viewBox="0 0 24 24"><path d="M4 20h16M6 16l10-10 4 4-10 10H6z"/></svg></button>
-                  <label class="note-tool note-color" title="文字颜色（先选中文字）"><svg viewBox="0 0 24 24"><path d="M5 20h14M8 16l5-12 5 12"/></svg><input id="note-color" type="color" value="#2f6fed" /></label>
-                  <span class="note-sep"></span>
-                  <button class="note-tool" data-note-cmd="formatBlock" data-value="blockquote" title="引用" type="button"><svg viewBox="0 0 24 24"><path d="M7 6h5v5H9c0 3-1 4-4 5M16 6h5v5h-3c0 3-1 4-4 5"/></svg></button>
-                  <button class="note-tool" data-note-cmd="formatBlock" data-value="pre" title="代码块" type="button"><svg viewBox="0 0 24 24"><path d="M9 8l-4 4 4 4M15 8l4 4-4 4"/></svg></button>
-                  <button class="note-tool" data-note-cmd="insertUnorderedList" title="项目符号" type="button"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg></button>
-                  <button class="note-tool" data-note-cmd="insertOrderedList" title="编号列表" type="button"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M3 5h2v4M3 9h3M3 12h3l-3 4h3"/></svg></button>
-                  <button class="note-tool" data-note-cmd="checklist" title="待办清单：可勾选完成" type="button"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="6" height="6" rx="1"/><path d="M5 7l1.5 1.5L8 6M12 7h9M3 14h6M12 17h9"/></svg></button>
-                  <span class="note-sep"></span>
-                  <button class="note-tool" data-note-cmd="justifyLeft" title="左对齐" type="button"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 10h10M4 14h16M4 18h10"/></svg></button>
-                  <button class="note-tool" data-note-cmd="justifyCenter" title="居中" type="button"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 10h10M4 14h16M7 18h10"/></svg></button>
-                  <button class="note-tool" data-note-cmd="justifyRight" title="右对齐" type="button"><svg viewBox="0 0 24 24"><path d="M4 6h16M10 10h10M4 14h16M10 18h10"/></svg></button>
-                  <span class="note-sep"></span>
-                  <button class="note-tool" id="note-video" title="插入视频（也可直接把视频拖进笔记）" type="button"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/></svg></button>
-                  <input id="note-video-input" type="file" accept="video/*" hidden />
-                  <button class="note-tool" id="note-image" title="插入图片（也可直接把图片拖进笔记）" type="button"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M4 18l5-5 4 4 3-3 4 4"/></svg></button>
-                  <button class="note-tool" id="note-image-layout" title="整理图片排版：统一宽度并居中所有图片" type="button"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="12" rx="2"/><path d="M7 16v4M17 16v4M4 20h16"/></svg></button>
-                  <input id="note-image-input" type="file" accept="image/*" hidden />
-                </div>
+                <div class="note-word-ribbon" id="note-word-ribbon">
+                  <div class="nwr-tabs">
+                    <button class="nwr-tab active" data-nwr-tab="home" type="button">开始</button>
+                    <button class="nwr-tab" data-nwr-tab="insert" type="button">插入</button>
+                    <button class="nwr-tab" data-nwr-tab="view" type="button">视图</button>
+                    <span class="nwr-brand">Tiptap 文档</span>
+                  </div>
+                  <div class="nwr-body">
+                    <div class="nwr-panel" data-nwr-panel="home">
+                      <div class="nwr-group">
+                        <div class="nwr-row">
+                          <button class="note-tool" data-note-cmd="undo" title="撤销 (Ctrl+Z)" type="button"><svg viewBox="0 0 24 24"><path d="M9 7L4 12l5 5M4 12h10a6 6 0 010 12"/></svg></button>
+                          <button class="note-tool" data-note-cmd="redo" title="重做 (Ctrl+Y)" type="button"><svg viewBox="0 0 24 24"><path d="M15 7l5 5-5 5M20 12H10a6 6 0 000 12"/></svg></button>
+                        </div>
+                        <span class="nwr-group-label">历史</span>
+                      </div>
+                      <div class="nwr-group nwr-group-font">
+                        <div class="nwr-row">
+                          <select id="note-block-style" class="note-select nwr-style" title="段落样式" aria-label="段落样式">
+                            <option value="p">正文</option>
+                            <option value="h1">标题 1</option>
+                            <option value="h2">标题 2</option>
+                            <option value="h3">标题 3</option>
+                            <option value="blockquote">引用</option>
+                            <option value="pre">代码块</option>
+                          </select>
+                          <select id="note-font-family" class="note-select nwr-font" title="字体" aria-label="字体">
+                            <option value="Microsoft YaHei">微软雅黑</option>
+                            <option value="SimSun">宋体</option>
+                            <option value="SimHei">黑体</option>
+                            <option value="KaiTi">楷体</option>
+                            <option value="Arial">Arial</option>
+                            <option value="Calibri">Calibri</option>
+                          </select>
+                          <select id="note-font-size" class="note-select nwr-size" title="字号" aria-label="字号">
+                            <option value="10">10</option><option value="11">11</option><option value="12">12</option>
+                            <option value="14" selected>14</option><option value="16">16</option><option value="18">18</option>
+                            <option value="20">20</option><option value="24">24</option><option value="28">28</option>
+                            <option value="36">36</option><option value="48">48</option>
+                          </select>
+                          <button class="note-tool note-letter" data-note-cmd="fontSizeDown" title="缩小字号" type="button">A-</button>
+                          <button class="note-tool note-letter" data-note-cmd="fontSizeUp" title="放大字号" type="button">A+</button>
+                        </div>
+                        <span class="nwr-group-label">字体</span>
+                      </div>
+                      <div class="nwr-group">
+                        <div class="nwr-row">
+                          <button class="note-tool note-letter" data-note-cmd="bold" title="加粗 (Ctrl+B)" type="button">B</button>
+                          <button class="note-tool note-letter italic" data-note-cmd="italic" title="斜体 (Ctrl+I)" type="button">I</button>
+                          <button class="note-tool note-letter underline" data-note-cmd="underline" title="下划线 (Ctrl+U)" type="button">U</button>
+                          <button class="note-tool note-letter strike" data-note-cmd="strikeThrough" title="删除线" type="button">S</button>
+                          <button class="note-tool note-letter" data-note-cmd="superscript" title="上标" type="button">x²</button>
+                          <button class="note-tool note-letter" data-note-cmd="subscript" title="下标" type="button">x₂</button>
+                          <button class="note-tool" data-note-cmd="removeFormat" title="清除格式" type="button"><svg viewBox="0 0 24 24"><path d="M6 5h13M10 5h6M4 20l8-14M16 20l-4-7M5 17h14"/></svg></button>
+                        </div>
+                        <span class="nwr-group-label">字形</span>
+                      </div>
+                      <div class="nwr-group">
+                        <div class="nwr-row">
+                          <label class="note-tool note-color" title="文字颜色"><svg viewBox="0 0 24 24"><path d="M5 20h14M8 16l5-12 5 12"/></svg><input id="note-color" type="color" value="#2f6fed" /></label>
+                          <button class="note-tool" data-note-cmd="hiliteColor" data-value="#fff2a8" title="突出显示（文字高亮）" type="button"><svg viewBox="0 0 24 24"><path d="M4 20h16M6 16l10-10 4 4-10 10H6z"/></svg></button>
+                        </div>
+                        <span class="nwr-group-label">颜色</span>
+                      </div>
+                      <div class="nwr-group">
+                        <div class="nwr-row">
+                          <button class="note-tool" data-note-cmd="justifyLeft" title="左对齐" type="button"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 10h10M4 14h16M4 18h10"/></svg></button>
+                          <button class="note-tool" data-note-cmd="justifyCenter" title="居中" type="button"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 10h10M4 14h16M7 18h10"/></svg></button>
+                          <button class="note-tool" data-note-cmd="justifyRight" title="右对齐" type="button"><svg viewBox="0 0 24 24"><path d="M4 6h16M10 10h10M4 14h16M10 18h10"/></svg></button>
+                        </div>
+                        <span class="nwr-group-label">对齐</span>
+                      </div>
+                      <div class="nwr-group">
+                        <div class="nwr-row">
+                          <button class="note-tool" data-note-cmd="insertUnorderedList" title="项目符号" type="button"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg></button>
+                          <button class="note-tool" data-note-cmd="insertOrderedList" title="编号列表" type="button"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M3 5h2v4M3 9h3M3 12h3l-3 4h3"/></svg></button>
+                          <button class="note-tool" data-note-cmd="checklist" title="待办清单" type="button"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="6" height="6" rx="1"/><path d="M5 7l1.5 1.5L8 6M12 7h9M3 14h6M12 17h9"/></svg></button>
+                          <button class="note-tool" data-note-cmd="outdent" title="减少缩进" type="button"><svg viewBox="0 0 24 24"><path d="M11 6h9M11 12h9M11 18h9M4 8l4 4-4 4"/></svg></button>
+                          <button class="note-tool" data-note-cmd="indent" title="增加缩进" type="button"><svg viewBox="0 0 24 24"><path d="M11 6h9M11 12h9M11 18h9M4 16l4-4-4-4"/></svg></button>
+                        </div>
+                        <span class="nwr-group-label">段落</span>
+                      </div>
+                    </div>
 
-                <div class="note-toolbar note-toolbar-secondary">
-                  <select id="note-font-family" class="note-select" title="字体" aria-label="字体">
-                    <option value="Microsoft YaHei">微软雅黑</option>
-                    <option value="SimSun">宋体</option>
-                    <option value="SimHei">黑体</option>
-                    <option value="KaiTi">楷体</option>
-                    <option value="Arial">Arial</option>
-                    <option value="Calibri">Calibri</option>
-                  </select>
-                  <select id="note-font-size" class="note-select note-font-size" title="字号" aria-label="字号">
-                    <option value="10">10</option><option value="11">11</option><option value="12">12</option>
-                    <option value="14" selected>14</option><option value="16">16</option><option value="18">18</option>
-                    <option value="20">20</option><option value="24">24</option><option value="28">28</option>
-                    <option value="36">36</option><option value="48">48</option>
-                  </select>
-                  <button class="note-tool note-letter" data-note-cmd="fontSizeDown" title="缩小字号" type="button">A-</button>
-                  <button class="note-tool note-letter" data-note-cmd="fontSizeUp" title="放大字号" type="button">A+</button>
-                  <span class="note-sep"></span>
-                  <button class="note-tool note-letter" data-note-cmd="subscript" title="下标" type="button">x₂</button>
-                  <button class="note-tool note-letter" data-note-cmd="superscript" title="上标" type="button">x²</button>
-                  <button class="note-tool" data-note-cmd="removeFormat" title="清除格式" type="button"><svg viewBox="0 0 24 24"><path d="M6 5h13M10 5h6M4 20l8-14M16 20l-4-7M5 17h14"/></svg></button>
-                  <span class="note-sep"></span>
-                  <button class="note-tool" data-note-cmd="outdent" title="减少缩进" type="button"><svg viewBox="0 0 24 24"><path d="M11 6h9M11 12h9M11 18h9M4 8l4 4-4 4"/></svg></button>
-                  <button class="note-tool" data-note-cmd="indent" title="增加缩进" type="button"><svg viewBox="0 0 24 24"><path d="M11 6h9M11 12h9M11 18h9M4 16l4-4-4-4"/></svg></button>
-                  <button class="note-tool note-text-tool" data-note-cmd="formatBlock" data-value="p" title="正文" type="button">正文</button>
-                  <span class="note-sep"></span>
-                  <button class="note-tool" id="note-link" title="插入链接" type="button"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 007 0l2-2a5 5 0 00-7-7l-1 1M14 11a5 5 0 00-7 0l-2 2a5 5 0 007 7l1-1"/></svg></button>
-                  <button class="note-tool" id="note-table" title="插入表格" type="button"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16M15 4v16"/></svg></button>
-                  <button class="note-tool" id="note-hr" title="插入分隔线" type="button"><svg viewBox="0 0 24 24"><path d="M4 12h16"/></svg></button>
-                  <button class="note-tool" id="note-find" title="查找替换（Ctrl+F）" type="button"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21M8 10.5h5"/></svg></button>
-                  <span class="note-sep"></span>
-                  <button class="note-tool" id="note-print" title="打印当前笔记" type="button"><svg viewBox="0 0 24 24"><path d="M7 8V3h10v5M7 17H5a2 2 0 01-2-2v-5a2 2 0 012-2h14a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><path d="M7 14h10v7H7z"/></svg></button>
-                  <select id="note-zoom" class="note-select note-zoom" title="页面缩放" aria-label="页面缩放">
-                    <option value="0.8">80%</option><option value="0.9">90%</option>
-                    <option value="1" selected>100%</option><option value="1.1">110%</option>
-                    <option value="1.25">125%</option><option value="1.5">150%</option>
-                  </select>
-                  <button class="note-tool" id="note-help" title="笔记功能使用说明" type="button"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 114 2c-1 .7-1.5 1.2-1.5 2.5"/><circle cx="12" cy="17" r=".8" fill="currentColor" stroke="none"/></svg></button>
-                </div>
+                    <div class="nwr-panel hidden" data-nwr-panel="insert">
+                      <div class="nwr-group">
+                        <div class="nwr-row">
+                          <button class="note-tool nwr-labeled" id="note-image" title="插入图片（也可直接拖进笔记）" type="button"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M4 18l5-5 4 4 3-3 4 4"/></svg><span>图片</span></button>
+                          <button class="note-tool nwr-labeled" id="note-video" title="插入视频（也可直接拖进笔记）" type="button"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/></svg><span>视频</span></button>
+                        </div>
+                        <span class="nwr-group-label">媒体</span>
+                      </div>
+                      <div class="nwr-group">
+                        <div class="nwr-row">
+                          <button class="note-tool nwr-labeled" id="note-table" title="插入表格" type="button"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16M15 4v16"/></svg><span>表格</span></button>
+                          <button class="note-tool nwr-labeled" id="note-hr" title="插入分隔线" type="button"><svg viewBox="0 0 24 24"><path d="M4 12h16"/></svg><span>分隔线</span></button>
+                        </div>
+                        <span class="nwr-group-label">表格</span>
+                      </div>
+                      <div class="nwr-group">
+                        <div class="nwr-row">
+                          <button class="note-tool nwr-labeled" id="note-link" title="插入链接" type="button"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 007 0l2-2a5 5 0 00-7-7l-1 1M14 11a5 5 0 00-7 0l-2 2a5 5 0 007 7l1-1"/></svg><span>链接</span></button>
+                          <button class="note-tool nwr-labeled" data-note-cmd="formatBlock" data-value="blockquote" title="引用" type="button"><svg viewBox="0 0 24 24"><path d="M7 6h5v5H9c0 3-1 4-4 5M16 6h5v5h-3c0 3-1 4-4 5"/></svg><span>引用</span></button>
+                          <button class="note-tool nwr-labeled" data-note-cmd="formatBlock" data-value="pre" title="代码块" type="button"><svg viewBox="0 0 24 24"><path d="M9 8l-4 4 4 4M15 8l4 4-4 4"/></svg><span>代码</span></button>
+                          <button class="note-tool nwr-labeled" data-note-cmd="checklist" title="待办清单" type="button"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="6" height="6" rx="1"/><path d="M5 7l1.5 1.5L8 6M12 7h9M3 14h6M12 17h9"/></svg><span>待办</span></button>
+                        </div>
+                        <span class="nwr-group-label">文档元素</span>
+                      </div>
+                      <div class="nwr-group">
+                        <div class="nwr-row">
+                          <button class="note-tool nwr-labeled" id="note-image-layout" title="统一所有图片宽度并居中" type="button"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="12" rx="2"/><path d="M7 16v4M17 16v4M4 20h16"/></svg><span>整理排版</span></button>
+                        </div>
+                        <span class="nwr-group-label">排版</span>
+                      </div>
+                    </div>
+
+                    <div class="nwr-panel hidden" data-nwr-panel="view">
+                      <div class="nwr-group">
+                        <div class="nwr-row">
+                          <button class="note-tool nwr-labeled" id="note-find" title="查找替换 (Ctrl+F)" type="button"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21M8 10.5h5"/></svg><span>查找替换</span></button>
+                          <button class="note-tool nwr-labeled" id="note-print" title="打印当前笔记" type="button"><svg viewBox="0 0 24 24"><path d="M7 8V3h10v5M7 17H5a2 2 0 01-2-2v-5a2 2 0 012-2h14a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><path d="M7 14h10v7H7z"/></svg><span>打印</span></button>
+                        </div>
+                        <span class="nwr-group-label">查看</span>
+                      </div>
+                      <div class="nwr-group">
+                        <div class="nwr-row">
+                          <select id="note-zoom" class="note-select nwr-zoom" title="页面缩放" aria-label="页面缩放">
+                            <option value="0.8">80%</option><option value="0.9">90%</option>
+                            <option value="1" selected>100%</option><option value="1.1">110%</option>
+                            <option value="1.25">125%</option><option value="1.5">150%</option>
+                          </select>
+                        </div>
+                        <span class="nwr-group-label">显示比例</span>
+                      </div>
+                      <div class="nwr-group">
+                        <div class="nwr-row">
+                          <button class="note-tool nwr-labeled" id="note-help" title="笔记功能使用说明" type="button"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 114 2c-1 .7-1.5 1.2-1.5 2.5"/><circle cx="12" cy="17" r=".8" fill="currentColor" stroke="none"/></svg><span>使用说明</span></button>
+                        </div>
+                        <span class="nwr-group-label">帮助</span>
+                      </div>
+                    </div>
+                  </div>
+                  <input id="note-image-input" type="file" accept="image/*" hidden />
+                  <input id="note-video-input" type="file" accept="video/*" hidden />
                 </div>
 
                 <div id="note-image-tools" class="note-image-tools hidden">
@@ -330,7 +405,7 @@
                   <input type="file" id="note-image-replace-input" accept="image/*" hidden />
                 </div>
                 <div id="note-video-tools" class="note-video-tools hidden">
-                  <span class="note-video-tools-label">视频</span>
+                  <span class="note-video-tools-label">宽度</span>
                   <input id="note-video-width" type="number" min="120" max="1600" step="10" title="视频宽度（px）" />
                   <button type="button" id="note-video-remove" title="删除视频"><svg viewBox="0 0 24 24"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10 11v6M14 11v6"/></svg></button>
                 </div>
