@@ -501,12 +501,16 @@ function createNoteEditor(options) {
         ? { node: editor.state.doc.nodeAt(pos), pos }
         : getNoteAttrs(editor, 'noteImage');
       if (found && found.node && found.node.type.name === 'noteImage') {
-        editor.chain().focus().setNodeMarkup(found.pos, undefined, { ...found.node.attrs, ...attrs }).run();
+        editor.view.dispatch(editor.state.tr.setNodeMarkup(found.pos, undefined, { ...found.node.attrs, ...attrs }));
       }
     },
-    updateVideo: (attrs) => {
-      const found = getNoteAttrs(editor, 'noteVideo');
-      if (found) editor.chain().focus().setNodeMarkup(found.pos, undefined, { ...found.node.attrs, ...attrs }).run();
+    updateVideo: (attrs, pos) => {
+      const found = pos != null
+        ? { node: editor.state.doc.nodeAt(pos), pos }
+        : getNoteAttrs(editor, 'noteVideo');
+      if (found && found.node && found.node.type.name === 'noteVideo') {
+        editor.view.dispatch(editor.state.tr.setNodeMarkup(found.pos, undefined, { ...found.node.attrs, ...attrs }));
+      }
     },
     removeImage: () => {
       const found = getNoteAttrs(editor, 'noteImage');
@@ -630,11 +634,11 @@ function bindToolbar(api, hooks) {
   });
   const imageLayout = qs('#note-image-layout');
   if (imageLayout) imageLayout.addEventListener('click', () => {
+    const tr = api.editor.state.tr;
     api.editor.state.doc.descendants((node, pos) => {
-      if (node.type.name === 'noteImage') {
-        api.editor.chain().setNodeMarkup(pos, undefined, { ...node.attrs, width: 480, align: 'center' }).run();
-      }
+      if (node.type.name === 'noteImage') tr.setNodeMarkup(pos, undefined, { ...node.attrs, width: 480, align: 'center' });
     });
+    api.editor.view.dispatch(tr);
     if (h.onLayoutDone) h.onLayoutDone();
   });
 
