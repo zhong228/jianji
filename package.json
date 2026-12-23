@@ -23,7 +23,6 @@
     "@tiptap/extension-character-count": "^2.10.0",
     "@tiptap/extension-color": "^2.10.0",
     "@tiptap/extension-font-family": "^2.10.0",
-    "@tiptap/extension-font-size": "^2.10.0",
     "@tiptap/extension-highlight": "^2.10.0",
     "@tiptap/extension-image": "^2.10.0",
     "@tiptap/extension-link": "^2.10.0",
