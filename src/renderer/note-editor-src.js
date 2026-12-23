@@ -393,7 +393,23 @@ function runCommand(editor, command, value) {
     case 'hiliteColor': return c.toggleHighlight({ color: value || '#fff2a8' }).run();
     case 'foreColor': return value ? c.setColor(value).run() : c.unsetColor().run();
     case 'fontName': return value ? c.setFontFamily(value).run() : c.unsetFontFamily().run();
-    case 'fontSize': return value ? c.setFontSize(String(value)).run() : c.unsetFontSize().run();
+    case 'fontSize': {
+      const raw = String(value || '');
+      const px = /^\d+$/.test(raw) ? `${raw}px` : raw;
+      return px ? c.setFontSize(px).run() : c.unsetFontSize().run();
+    }
+    case 'fontSizeUp':
+    case 'fontSizeDown': {
+      const cur = parseInt(editor.getAttributes('textStyle').fontSize, 10) || 14;
+      const idx = NOTE_FONT_SIZES.indexOf(cur);
+      const nextIdx = command === 'fontSizeUp'
+        ? Math.min(NOTE_FONT_SIZES.length - 1, idx < 0 ? 3 : idx + 1)
+        : Math.max(0, idx < 0 ? 2 : idx - 1);
+      const size = NOTE_FONT_SIZES[nextIdx];
+      const sizeSelect = document.querySelector('#note-font-size');
+      if (sizeSelect) sizeSelect.value = String(size);
+      return c.setFontSize(`${size}px`).run();
+    }
     case 'formatBlock':
       if (value === 'blockquote' || value === '<blockquote>') return c.toggleBlockquote().run();
       if (value === 'pre' || value === '<pre>') return c.toggleCodeBlock().run();
