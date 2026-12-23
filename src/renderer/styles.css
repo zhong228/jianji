@@ -7256,3 +7256,148 @@ body.sidebar-grid .sidebar-footer #settings-btn.settings-entry {
 .note-guide h4 { margin: 0 0 6px; font-size: 13px; font-weight: 700; color: var(--accent-deep, var(--ink)); }
 .note-guide p { margin: 0; font-size: 12px; line-height: 1.75; color: var(--ink-2, var(--muted)); }
 .note-guide b { color: var(--ink); font-weight: 650; }
+
+
+/* ---- Tiptap Word 文档功能区（整块替换旧工具栏） ------------------- */
+.note-word-ribbon {
+  position: relative;
+  z-index: 14;
+  flex: none;
+  background: var(--glass-bg-strong, var(--card));
+  border-bottom: 1px solid var(--glass-border, var(--line));
+  backdrop-filter: blur(20px) saturate(165%);
+  box-shadow: 0 2px 12px rgba(60, 42, 34, .04);
+}
+.nwr-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 30px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--line);
+}
+.nwr-tab {
+  position: relative;
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.nwr-tab:hover { color: var(--ink); }
+.nwr-tab.active { color: var(--accent-deep, var(--accent)); font-weight: 600; }
+.nwr-tab.active::after {
+  content: '';
+  position: absolute;
+  left: 10px; right: 10px; bottom: 0;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: var(--accent);
+}
+.nwr-brand {
+  margin-left: auto;
+  font-size: 10px;
+  letter-spacing: .04em;
+  color: var(--muted);
+  opacity: .75;
+}
+.nwr-body {
+  display: flex;
+  align-items: stretch;
+  min-height: 58px;
+  padding: 5px 10px 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.nwr-body::-webkit-scrollbar { display: none; }
+.nwr-panel { display: flex; align-items: stretch; gap: 0; }
+.nwr-panel.hidden { display: none; }
+.nwr-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 0 10px;
+  border-right: 1px solid var(--line);
+  flex: none;
+}
+.nwr-group:last-child { border-right: 0; }
+.nwr-row { display: flex; align-items: center; gap: 3px; }
+.nwr-group-label {
+  font-size: 10px;
+  line-height: 1;
+  color: var(--muted);
+  opacity: .85;
+  user-select: none;
+}
+.note-word-ribbon .note-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 27px;
+  height: 27px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+.note-word-ribbon .note-tool.nwr-labeled { width: auto; padding: 0 7px; font-size: 11px; }
+.note-word-ribbon .note-tool.nwr-labeled svg { width: 15px; height: 15px; }
+.note-word-ribbon .note-tool:hover { background: var(--accent-soft); color: var(--accent-deep, var(--accent)); }
+.note-word-ribbon .note-tool.active { background: var(--accent-soft); color: var(--accent-deep, var(--accent)); }
+.note-word-ribbon .note-tool svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.note-word-ribbon .note-tool.note-letter { font-size: 12px; font-weight: 700; }
+.note-word-ribbon .note-tool.note-letter.italic { font-style: italic; }
+.note-word-ribbon .note-tool.note-letter.underline { text-decoration: underline; }
+.note-word-ribbon .note-tool.note-letter.strike { text-decoration: line-through; }
+.note-word-ribbon .note-select {
+  height: 27px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 11px;
+  padding: 0 4px;
+  outline: none;
+}
+.nwr-style { width: 74px; }
+.nwr-font { width: 84px; }
+.nwr-size { width: 44px; }
+.nwr-zoom { width: 68px; }
+.note-word-ribbon .note-color { position: relative; overflow: hidden; }
+.note-word-ribbon .note-color input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+
+/* 媒体气泡工具条：仅在选中图片/视频时出现 */
+.note-image-tools, .note-video-tools {
+  position: absolute;
+  z-index: 18;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 6px;
+  border: 1px solid var(--glass-border, var(--line));
+  border-radius: 10px;
+  background: var(--glass-bg-strong, var(--card));
+  box-shadow: 0 8px 24px rgba(60, 42, 34, .14);
+  backdrop-filter: blur(16px) saturate(165%);
+}
+.note-image-tools.hidden, .note-video-tools.hidden { display: none; }
+.note-video-tools-label { font-size: 10px; color: var(--muted); padding: 0 2px; }
+.note-video-tools input[type=number], .note-image-tools input[type=number] {
+  height: 24px; width: 64px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 11px;
+  padding: 0 4px;
+}
+.note-image-tools select { height: 24px; font-size: 11px; }
+:root[data-theme="dark"] .note-word-ribbon { box-shadow: none; }
