@@ -1486,6 +1486,7 @@ function applyTheme(settings = {}) {
     && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   document.documentElement.dataset.color = color;
+  if (window.JIANJI_USE_UMO) noteUmoPost({ type: 'jianji-umo-theme', theme: dark ? 'dark' : 'light' });
 }
 
 /* ------------------------------------------------------------------ */
@@ -2260,7 +2261,7 @@ function renderHeatmap(counts = activityCounts()) {
 /* ------------------------------------------------------------------ */
 
 const NOTE_RICH_MARK = '<!--rich-->';
-const NOTE_ALLOWED_TAGS = new Set(['P', 'DIV', 'BR', 'B', 'STRONG', 'I', 'EM', 'U', 'S', 'STRIKE', 'UL', 'OL', 'LI', 'H1', 'H2', 'H3', 'BLOCKQUOTE', 'PRE', 'CODE', 'SPAN', 'IMG', 'VIDEO', 'TABLE', 'TBODY', 'THEAD', 'TR', 'TD', 'TH', 'COLGROUP', 'COL', 'MARK', 'HR', 'INPUT', 'SUB', 'SUP', 'A']);
+const NOTE_ALLOWED_TAGS = new Set(['P', 'DIV', 'BR', 'B', 'STRONG', 'I', 'EM', 'U', 'S', 'STRIKE', 'UL', 'OL', 'LI', 'H1', 'H2', 'H3', 'BLOCKQUOTE', 'PRE', 'CODE', 'SPAN', 'IMG', 'VIDEO', 'SOURCE', 'FIGURE', 'FIGCAPTION', 'SECTION', 'TABLE', 'TBODY', 'THEAD', 'TR', 'TD', 'TH', 'COLGROUP', 'COL', 'MARK', 'HR', 'INPUT', 'SUB', 'SUP', 'A']);
 
 function sanitizeNoteHtml(html) {
   const doc = new DOMParser().parseFromString(`<div>${String(html || '')}</div>`, 'text/html');
@@ -2280,7 +2281,7 @@ function sanitizeNoteHtml(html) {
         const name = attr.name.toLowerCase();
         const value = String(attr.value || '');
         const keep = name === 'alt' || name === 'class' || name === 'href' || name === 'target' || name === 'rel' || name === 'colspan' || name === 'rowspan' || name === 'width' || name === 'height' || name.startsWith('data-') ||
-          (name === 'src' && (/^data:image\//i.test(value) || /^jianji-video:/i.test(value))) ||
+          (name === 'src' && (/^data:image\//i.test(value) || /^data:video\//i.test(value) || /^jianji-video:/i.test(value) || /^https?:\/\//i.test(value))) ||
           ((name === 'controls' || name === 'playsinline' || name === 'preload') && child.tagName === 'VIDEO') ||
           (name === 'style' && !/expression|javascript:|url\(/i.test(value)) ||
           ((name === 'checked' || name === 'type' || name === 'disabled') && child.tagName === 'INPUT');
@@ -2407,6 +2408,58 @@ function resizeNoteTitle() {
   title.style.height = `${Math.max(40, title.scrollHeight)}px`;
 }
 
+/* ---- Umo Word 文档编辑器桥接 -------------------------------------- */
+window.JIANJI_USE_UMO = true;
+let noteUmoReady = false;
+let noteUmoPendingForceSave = false;
+let noteUmoLoadedId = null;
+
+function noteUmoPost(data) {
+  const frame = $('#note-umo-frame');
+  if (frame && frame.contentWindow) frame.contentWindow.postMessage(data, '*');
+}
+
+function noteUmoTheme() {
+  return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+}
+
+function noteUmoLoad(item) {
+  const payload = {
+    type: 'jianji-umo-load',
+    title: (item && item.title) || '',
+    content: item ? noteHtml(item) : '<p></p>',
+    theme: noteUmoTheme(),
+    autoSave: false
+  };
+  noteUmoLoadedId = (item && item.id) || null;
+  if (noteUmoReady) noteUmoPost(payload);
+  else window.__jianjiUmoPending = payload;
+}
+
+function noteUmoBindBridge() {
+  window.addEventListener('message', (event) => {
+    const data = event.data || {};
+    if (data.type === 'jianji-umo-ready') {
+      noteUmoReady = true;
+      const pending = window.__jianjiUmoPending;
+      window.__jianjiUmoPending = null;
+      if (pending) noteUmoPost(pending);
+      else if (noteId) noteUmoLoad(state.items.find((entry) => entry.id === noteId));
+    } else if (data.type === 'jianji-umo-save') {
+      const body = $('#note-body');
+      const title = $('#note-title');
+      if (body) body.innerHTML = data.html || '<p></p>';
+      if (title && data.title) title.value = data.title;
+      if (noteUmoPendingForceSave) {
+        noteUmoPendingForceSave = false;
+        saveNote(false);
+      } else {
+        markNoteDirty();
+      }
+    }
+  });
+}
+
 function openNote(id) {
   if (!guardNoteSwitch(() => openNote(id))) return;
   const item = state.items.find((entry) => entry.id === id && entry.type === 'note');
@@ -2418,7 +2471,9 @@ function openNote(id) {
   const tags = $('#note-tags');
   if (title) title.value = item.title || '';
   resizeNoteTitle();
-  if (noteEditor) {
+  if (window.JIANJI_USE_UMO) {
+    noteUmoLoad(item);
+  } else if (noteEditor) {
     noteEditor.setContent(noteHtml(item));
     if (noteToolkit) { noteToolkit.hideTools(); noteToolkit.updateToolbarState(); }
   } else if (body) {
@@ -2448,7 +2503,8 @@ async function newNote() {
   const time = $('#note-time');
   if (title) title.value = '';
   resizeNoteTitle();
-  if (noteEditor) noteEditor.setContent('<p></p>');
+  if (window.JIANJI_USE_UMO) noteUmoLoad(null);
+  else if (noteEditor) noteEditor.setContent('<p></p>');
   else if (body) body.innerHTML = '';
   if (tags) tags.value = '';
   if (time) time.textContent = '新建笔记';
@@ -2498,11 +2554,11 @@ function collectNoteVideos() {
   }
   const body = $('#note-body');
   if (!body) return [];
-  return Array.from(body.querySelectorAll('video[data-video-path]'))
+  return Array.from(body.querySelectorAll('video[data-video-path], video[src^="jianji-video://"]'))
     .map((video, index) => ({
       type: 'video',
       name: String(video.dataset.videoName || video.getAttribute('data-video-name') || `视频${index + 1}`),
-      path: String(video.dataset.videoPath || ''),
+      path: String(video.dataset.videoPath || (String(video.getAttribute('src') || '').startsWith('jianji-video://') ? decodeURIComponent(String(video.getAttribute('src')).replace(/^jianji-video:\/\/local\//, '')) : '')),
       mime: String(video.dataset.videoMime || 'video/mp4')
     }))
     .filter((attachment) => !!attachment.path)
@@ -3829,7 +3885,7 @@ function bindNotes() {
         insertNoteImage(file);
       }
     });
-    if (!noteEditor && window.JianjiNoteEditor) {
+    if (!window.JIANJI_USE_UMO && !noteEditor && window.JianjiNoteEditor) {
       noteEditor = window.JianjiNoteEditor.createNoteEditor({
         element: body,
         content: '<p></p>',
@@ -3872,7 +3928,13 @@ function bindNotes() {
   const exportBtn = $('#note-export');
   if (exportBtn) exportBtn.addEventListener('click', exportNoteMarkdown);
   const save = $('#note-save');
-  if (save) save.addEventListener('click', () => saveNote(false));
+  if (save) save.addEventListener('click', () => {
+    if (window.JIANJI_USE_UMO && noteUmoReady) {
+      noteUmoPendingForceSave = true;
+      noteUmoPost({ type: 'jianji-umo-save-now' });
+    } else saveNote(false);
+  });
+  if (window.JIANJI_USE_UMO) noteUmoBindBridge();
   const manualSaveBtn = $('#note-manual-save');
   if (manualSaveBtn) manualSaveBtn.addEventListener('click', async () => {
     const next = !noteManualSaveEnabled();
