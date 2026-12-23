@@ -5,6 +5,7 @@ import TextStyle from '@tiptap/extension-text-style';
 import Color from '@tiptap/extension-color';
 import Highlight from '@tiptap/extension-highlight';
 import FontFamily from '@tiptap/extension-font-family';
+import FontSize from '@tiptap/extension-font-size';
 import TextAlign from '@tiptap/extension-text-align';
 import Table from '@tiptap/extension-table';
 import TableRow from '@tiptap/extension-table-row';
@@ -314,28 +315,6 @@ const NoteVideo = Node.create({
   }
 });
 
-const NoteFontSize = Extension.create({
-  name: 'noteFontSize',
-  addGlobalAttributes() {
-    return [{
-      types: ['textStyle'],
-      attributes: {
-        fontSize: {
-          default: null,
-          parseHTML: (element) => element.style.fontSize || null,
-          renderHTML: (attributes) => attributes.fontSize ? { style: `font-size: ${attributes.fontSize}` } : {}
-        }
-      }
-    }];
-  },
-  addCommands() {
-    return {
-      setFontSize: (size) => ({ chain }) => chain().setMark('textStyle', { fontSize: String(size) }).run(),
-      unsetFontSize: () => ({ chain }) => chain().setMark('textStyle', { fontSize: null }).removeEmptyTextStyle().run()
-    };
-  }
-});
-
 function buildExtensions() {
   return [
     StarterKit.configure({ heading: { levels: [1, 2, 3] } }),
@@ -344,7 +323,7 @@ function buildExtensions() {
     Color,
     Highlight.configure({ multicolor: true }),
     FontFamily,
-    NoteFontSize,
+    FontSize,
     TextAlign.configure({ types: ['heading', 'paragraph'] }),
     Subscript,
     Superscript,
@@ -476,8 +455,12 @@ function showFloatingTools(api, hooks) {
   const editorHost = document.querySelector('.notes-editor');
   if (!editorHost) return;
 
+  document.querySelectorAll('#note-body .note-image-wrap.selected, #note-body .note-video-wrap.selected')
+    .forEach((n) => n.classList.remove('selected'));
   if (imageTools) {
     if (imgFound) {
+      const dom = editor.view.nodeDOM(imgFound.pos);
+      if (dom) dom.classList.add('selected');
       const img = imageTools.querySelector('img');
       const a = imgFound.node.attrs;
       const wrapSelect = document.querySelector('#note-image-wrap');
@@ -485,7 +468,6 @@ function showFloatingTools(api, hooks) {
       if (wrapSelect) wrapSelect.value = a.wrap || 'inline';
       if (widthInput) widthInput.value = String(Math.round(Number(a.width) || 240));
       imageTools.classList.remove('hidden');
-      const dom = editor.view.nodeDOM(imgFound.pos);
       const rect = dom ? dom.getBoundingClientRect() : null;
       if (rect) {
         const host = editorHost.getBoundingClientRect();
@@ -502,6 +484,8 @@ function showFloatingTools(api, hooks) {
   }
   if (videoTools) {
     if (vidFound) {
+      const dom = editor.view.nodeDOM(vidFound.pos);
+      if (dom) dom.classList.add('selected');
       const widthInput = document.querySelector('#note-video-width');
       if (widthInput) widthInput.value = String(vidFound.node.attrs.width || 480);
       videoTools.classList.remove('hidden');
