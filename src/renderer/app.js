@@ -3813,6 +3813,13 @@ function updateNoteToolbarState() {
 function bindNotes() {
   const newBtn = $('#note-new');
   if (newBtn) newBtn.addEventListener('click', () => { newNote(); });
+  const toggleNav = $('#notes-toggle-nav');
+  if (toggleNav) toggleNav.addEventListener('click', () => document.body.classList.toggle('notes-show-nav'));
+  const toggleList = $('#notes-toggle-list');
+  if (toggleList) toggleList.addEventListener('click', () => {
+    const hidden = document.body.classList.toggle('notes-hide-list');
+    toggleList.title = hidden ? '展开笔记列表' : '收起笔记列表';
+  });
   const search = $('#note-search');
   if (search) search.addEventListener('input', () => { noteSearch = search.value || ''; renderNotes(); });
   const filterChip = $('#note-filter-chip');
@@ -3988,6 +3995,12 @@ function renderView() {
   }
   $('#view-title').textContent = title;
   $('#view-subtitle').textContent = subtitle;
+  document.body.classList.toggle('notes-focus', currentView === 'notes');
+  if (currentView !== 'notes') {
+    document.body.classList.remove('notes-show-nav', 'notes-hide-list');
+    const toggleList = $('#notes-toggle-list');
+    if (toggleList) toggleList.title = '收起笔记列表';
+  }
   const showListChrome = currentView === 'all' || currentView === 'today';
   const headerEl = $('#content-header');
   const quickBar = $('#quick-add-bar');
