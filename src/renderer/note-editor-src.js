@@ -99,13 +99,32 @@ const NoteImage = Node.create({
       layer: { default: '', parseHTML: (el) => el.getAttribute('data-layer') || '' },
       align: { default: '', parseHTML: (el) => el.getAttribute('data-align') || '' },
       crop: { default: '', parseHTML: (el) => el.getAttribute('data-crop') || '' },
+      opacity: { default: 100, parseHTML: (el) => {
+        const img = el.tagName === 'IMG' ? el : el.querySelector('img');
+        const raw = parseFloat((img && img.style.opacity) || '1');
+        return Number.isFinite(raw) ? Math.round(raw * 100) : 100;
+      } },
+      borderWidth: { default: 0, parseHTML: (el) => {
+        const img = el.tagName === 'IMG' ? el : el.querySelector('img');
+        const m = /(\d+(?:\.\d+)?)px/.exec((img && img.style.border) || '');
+        return m ? Number(m[1]) : 0;
+      } },
+      borderColor: { default: '#c8462f', parseHTML: (el) => {
+        const img = el.tagName === 'IMG' ? el : el.querySelector('img');
+        return (img && img.style.borderColor) || el.getAttribute('data-border-color') || '#c8462f';
+      } },
+      shadow: { default: false, parseHTML: (el) => {
+        const img = el.tagName === 'IMG' ? el : el.querySelector('img');
+        return !!(img && img.style.boxShadow) || el.getAttribute('data-shadow') === '1';
+      } },
+      lockRatio: { default: true, parseHTML: (el) => el.getAttribute('data-lock-ratio') !== '0' },
       dataPath: { default: '', parseHTML: (el) => el.getAttribute('data-path') || '' }
     };
   },
   parseHTML() {
     return [{ tag: 'span.note-image-wrap' }, { tag: 'img[src]' }];
   },
-  renderHTML({ node, HTMLAttributes }) {
+  renderHTML({ node }) {
     const a = node.attrs;
     const wrapAttrs = {
       class: 'note-image-wrap',
@@ -115,11 +134,19 @@ const NoteImage = Node.create({
       'data-layer': a.layer || '',
       'data-align': a.align || '',
       'data-crop': a.crop || '',
+      'data-shadow': a.shadow ? '1' : '0',
+      'data-border-color': a.borderColor || '#c8462f',
+      'data-lock-ratio': a.lockRatio === false ? '0' : '1',
       'data-path': a.dataPath || ''
     };
     const imgAttrs = { src: a.src, alt: a.alt || '' };
-    if (a.width) imgAttrs.style = `width:${Number(a.width) || parseInt(a.width, 10) || a.width}px`;
-    if (a.rotate) imgAttrs.style = `${imgAttrs.style || ''};transform:rotate(${a.rotate}deg)`;
+    const styles = [];
+    if (a.width) styles.push(`width:${Number(a.width) || parseInt(a.width, 10) || a.width}px`);
+    if (a.rotate) styles.push(`transform:rotate(${a.rotate}deg)`);
+    if (Number(a.opacity) < 100) styles.push(`opacity:${Number(a.opacity) / 100}`);
+    if (Number(a.borderWidth) > 0) styles.push(`border:${Number(a.borderWidth)}px solid ${a.borderColor || '#c8462f'}`);
+    if (a.shadow) styles.push('box-shadow:0 10px 28px rgba(60,42,34,.22)');
+    if (styles.length) imgAttrs.style = styles.join(';');
     return ['span', wrapAttrs, ['img', imgAttrs]];
   },
   addNodeView() {
@@ -147,11 +174,17 @@ const NoteImage = Node.create({
         wrap.dataset.layer = next.layer || '';
         wrap.dataset.align = next.align || '';
         wrap.dataset.crop = next.crop || '';
+        wrap.dataset.shadow = next.shadow ? '1' : '0';
+        wrap.dataset.borderColor = next.borderColor || '#c8462f';
+        wrap.dataset.lockRatio = next.lockRatio === false ? '0' : '1';
         wrap.dataset.path = next.dataPath || '';
         img.src = next.src || '';
         img.alt = next.alt || '';
         img.style.width = next.width ? `${Number(next.width) || parseInt(next.width, 10) || next.width}px` : '';
         img.style.transform = next.rotate ? `rotate(${next.rotate}deg)` : '';
+        img.style.opacity = Number(next.opacity) < 100 ? String(Number(next.opacity) / 100) : '';
+        img.style.border = Number(next.borderWidth) > 0 ? `${Number(next.borderWidth)}px solid ${next.borderColor || '#c8462f'}` : '';
+        img.style.boxShadow = next.shadow ? '0 10px 28px rgba(60,42,34,.22)' : '';
       };
       apply({});
       wrap.addEventListener('mousedown', (event) => {
@@ -463,9 +496,13 @@ function createNoteEditor(options) {
     insertVideo: (attrs) => {
       editor.chain().focus().insertContent({ type: 'noteVideo', attrs }).run();
     },
-    updateImage: (attrs) => {
-      const found = getNoteAttrs(editor, 'noteImage');
-      if (found) editor.chain().focus().setNodeMarkup(found.pos, undefined, { ...found.node.attrs, ...attrs }).run();
+    updateImage: (attrs, pos) => {
+      const found = pos != null
+        ? { node: editor.state.doc.nodeAt(pos), pos }
+        : getNoteAttrs(editor, 'noteImage');
+      if (found && found.node && found.node.type.name === 'noteImage') {
+        editor.chain().focus().setNodeMarkup(found.pos, undefined, { ...found.node.attrs, ...attrs }).run();
+      }
     },
     updateVideo: (attrs) => {
       const found = getNoteAttrs(editor, 'noteVideo');
@@ -633,23 +670,29 @@ function bindToolbar(api, hooks) {
   });
   const imageReplace = qs('#note-image-replace');
   const imageReplaceInput = qs('#note-image-replace-input');
-  if (imageReplace && imageReplaceInput) imageReplace.addEventListener('click', () => imageReplaceInput.click());
+  let replaceTargetPos = null;
+  if (imageReplace && imageReplaceInput) imageReplace.addEventListener('click', () => {
+    const found = api.getSelectedImage();
+    replaceTargetPos = found ? found.pos : null;
+    imageReplaceInput.click();
+  });
   if (imageReplaceInput) imageReplaceInput.addEventListener('change', () => {
     const file = imageReplaceInput.files && imageReplaceInput.files[0];
-    if (file && h.onReplaceImage) h.onReplaceImage(file);
+    if (file && h.onReplaceImage) h.onReplaceImage(file, replaceTargetPos);
     imageReplaceInput.value = '';
+    replaceTargetPos = null;
     hideFloatingTools();
   });
   const imageCrop = qs('#note-image-crop');
   if (imageCrop) imageCrop.addEventListener('click', () => {
     const found = api.getSelectedImage();
-    if (found && h.onCropImage) h.onCropImage(found.node.attrs);
+    if (found && h.onCropImage) h.onCropImage(found.node.attrs, found.pos);
     hideFloatingTools();
   });
   const imageMore = qs('#note-image-more');
   if (imageMore) imageMore.addEventListener('click', () => {
     const found = api.getSelectedImage();
-    if (found && h.onImagePanel) h.onImagePanel(found.node.attrs);
+    if (found && h.onImagePanel) h.onImagePanel(found.node.attrs, found.pos);
   });
   const imageRemove = qs('#note-image-remove');
   if (imageRemove) imageRemove.addEventListener('click', () => {
