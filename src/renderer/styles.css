@@ -7485,3 +7485,32 @@ body.umo-word-fullscreen .note-umo-frame { width: 100%; height: 100%; }
   color: var(--accent-deep, var(--accent));
   border-color: var(--accent);
 }
+
+/* ---- 笔记常驻导航与列表控制条（折叠笔记列表后依然可恢复） ---- */
+.notes-float-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px;
+  flex: none;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--card);
+}
+.notes-float-bar .notes-mini-btn { width: 28px; height: 28px; border-radius: 7px; }
+.notes-float-bar .notes-mini-btn svg { width: 15px; height: 15px; }
+.notes-float-bar .notes-mini-btn.active { background: var(--accent-soft); color: var(--accent-deep, var(--accent)); }
+body.umo-word-fullscreen .notes-float-bar {
+  position: fixed;
+  right: 14px;
+  bottom: 14px;
+  z-index: 120000;
+  padding: 4px;
+  background: var(--glass-bg, var(--card));
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.16);
+  opacity: .55;
+  transition: opacity .18s ease;
+}
+body.umo-word-fullscreen .notes-float-bar:hover { opacity: 1; }

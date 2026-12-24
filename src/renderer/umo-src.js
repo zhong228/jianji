@@ -114,6 +114,29 @@ window.addEventListener('message', (event) => {
   if (data.type === 'jianji-umo-load') applyOptions(data)
   else if (data.type === 'jianji-umo-theme' && editorRef.value) editorRef.value.setTheme(data.theme)
   else if (data.type === 'jianji-umo-save-now' && editorRef.value) editorRef.value.saveContent(false)
+  else if (data.type === 'jianji-umo-exit-fullscreen') {
+    const api = editorRef.value;
+    if (document.querySelector('.umo-editor-is-fullscreen') && api) {
+      if (api.commands && api.commands.exitFullscreen) api.commands.exitFullscreen();
+      else if (api.toggleFullscreen) api.toggleFullscreen();
+    }
+  }
+  else if (data.type === 'jianji-umo-blur') {
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  }
 })
+
+// 将视图切换快捷键与 Escape 交给宿主窗口，iframe 获得焦点时也能离开笔记页
+window.addEventListener('keydown', (event) => {
+  const key = String(event.key || '');
+  if (key === 'Escape') {
+    window.parent.postMessage({ type: 'jianji-umo-keydown', key }, '*');
+    return;
+  }
+  if ((event.ctrlKey || event.metaKey) && /^[1-6]$/.test(key)) {
+    event.preventDefault();
+    window.parent.postMessage({ type: 'jianji-umo-keydown', key, ctrlKey: true }, '*');
+  }
+});
 
 createApp(UmoHost).mount('#umo-app')

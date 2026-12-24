@@ -192,6 +192,7 @@ function contentItems() {
 let noteId = null;
 let noteDirty = false;
 let noteSaving = false;
+let noteSaveQueued = false;
 let noteSearch = '';
 let noteFolder = '';
 let noteFolderId = '';
@@ -216,13 +217,74 @@ function syncNoteManualSaveButton() {
     : '当前为自动保存：点击切换为手动保存';
 }
 
+const NOTES_ICON_LIST = '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>';
+const NOTES_ICON_EXPAND = '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M13 9l3 3-3 3"/>';
+const NOTES_ICON_NAV = '<path d="M4 6h16M4 12h16M4 18h16"/>';
+
+function syncNotesChrome() {
+  const hidden = document.body.classList.contains('notes-hide-list');
+  const navShown = document.body.classList.contains('notes-show-nav');
+  [$('#notes-toggle-list'), $('#notes-bar-list')].forEach((btn) => {
+    if (!btn) return;
+    btn.title = hidden ? '展开笔记列表' : '收起笔记列表';
+    btn.setAttribute('aria-label', btn.title);
+    btn.classList.toggle('active', hidden);
+    btn.innerHTML = `<svg viewBox="0 0 24 24">${hidden ? NOTES_ICON_EXPAND : NOTES_ICON_LIST}</svg>`;
+  });
+  [$('#notes-toggle-nav'), $('#notes-bar-nav')].forEach((btn) => {
+    if (!btn) return;
+    btn.title = navShown ? '隐藏主导航' : '显示主导航';
+    btn.setAttribute('aria-label', btn.title);
+    btn.classList.toggle('active', navShown);
+    btn.innerHTML = `<svg viewBox="0 0 24 24">${NOTES_ICON_NAV}</svg>`;
+  });
+}
+
+function toggleNotesList() {
+  const hidden = document.body.classList.toggle('notes-hide-list');
+  if (!hidden) document.body.classList.remove('notes-show-nav');
+  syncNotesChrome();
+}
+
+function toggleNotesNav() {
+  const shown = document.body.classList.toggle('notes-show-nav');
+  if (shown) document.body.classList.remove('notes-hide-list');
+  syncNotesChrome();
+}
+
+function exitUmoFullscreenFromParent() {
+  document.body.classList.remove('umo-word-fullscreen');
+  const frame = $('#note-umo-frame');
+  if (frame && frame.contentWindow) {
+    frame.contentWindow.postMessage({ type: 'jianji-umo-exit-fullscreen' }, '*');
+    frame.contentWindow.postMessage({ type: 'jianji-umo-blur' }, '*');
+  }
+}
+
 function guardNoteSwitch(action) {
   if (!noteManualSaveEnabled() || !noteDirty || !noteId) return true;
-  confirmModal('当前笔记有未保存的修改', '是否先保存再继续？关闭弹窗可留在当前笔记继续编辑。', '保存并继续', async () => {
-    await saveNote(true);
-    noteDirty = false;
-    action();
-  }, true);
+  openModal(`
+    <h3>当前笔记有未保存的修改</h3>
+    <p>可选择先保存再继续，或直接放弃本次修改继续；也可以取消并留在当前笔记。</p>
+    <div class="modal-actions">
+      <button class="ghost-btn" data-cancel>取消</button>
+      <button class="danger-ghost" data-discard>不保存继续</button>
+      <button class="primary-btn" data-save>保存并继续</button>
+    </div>
+  `, (modal, close) => {
+    $('[data-cancel]', modal).addEventListener('click', close);
+    $('[data-discard]', modal).addEventListener('click', () => {
+      noteDirty = false;
+      close();
+      action();
+    });
+    $('[data-save]', modal).addEventListener('click', async () => {
+      await saveNote(true);
+      noteDirty = false;
+      close();
+      action();
+    });
+  });
   return false;
 }
 
@@ -2467,6 +2529,17 @@ function noteUmoBindBridge() {
           type: 'jianji-umo-upload-video-result', reqId: data.reqId, ok: false, error: err.message
         }, '*');
       });
+    } else if (data.type === 'jianji-umo-keydown') {
+      const key = String(data.key || '');
+      if (key === 'Escape') {
+        if (document.body.classList.contains('umo-word-fullscreen')) exitUmoFullscreenFromParent();
+      } else if (data.ctrlKey || data.metaKey) {
+        const views = ['all', 'today', 'notes', 'calendar', 'timeline', 'review'];
+        if (/^[1-6]$/.test(key)) {
+          exitUmoFullscreenFromParent();
+          switchView(views[Number(key) - 1]);
+        }
+      }
     } else if (data.type === 'jianji-umo-save') {
       const body = $('#note-body');
       const title = $('#note-title');
@@ -2588,7 +2661,7 @@ function collectNoteVideos() {
 }
 
 async function saveNote(silent) {
-  if (noteSaving) return;
+  if (noteSaving) { noteSaveQueued = true; return; }
   if (silent && !noteId) return;
   const title = ($('#note-title') && $('#note-title').value.trim()) || '无标题笔记';
   const body = $('#note-body');
@@ -2649,10 +2722,15 @@ async function saveNote(silent) {
     setNoteStatus('已保存', false);
     if (!silent) toast('已保存', title);
   } catch (error) {
+    noteSaveQueued = false;
     setNoteStatus('保存失败', true);
     toast('保存失败', error.message || '请稍后重试', true);
   } finally {
     noteSaving = false;
+    if (noteSaveQueued) {
+      noteSaveQueued = false;
+      setTimeout(() => saveNote(silent), 0);
+    }
   }
 }
 
@@ -3830,13 +3908,15 @@ function updateNoteToolbarState() {
 function bindNotes() {
   const newBtn = $('#note-new');
   if (newBtn) newBtn.addEventListener('click', () => { newNote(); });
-  const toggleNav = $('#notes-toggle-nav');
-  if (toggleNav) toggleNav.addEventListener('click', () => document.body.classList.toggle('notes-show-nav'));
-  const toggleList = $('#notes-toggle-list');
-  if (toggleList) toggleList.addEventListener('click', () => {
-    const hidden = document.body.classList.toggle('notes-hide-list');
-    toggleList.title = hidden ? '展开笔记列表' : '收起笔记列表';
+  [$('#notes-toggle-nav'), $('#notes-bar-nav')].forEach((btn) => {
+    if (btn) btn.addEventListener('click', toggleNotesNav);
   });
+  [$('#notes-toggle-list'), $('#notes-bar-list')].forEach((btn) => {
+    if (btn) btn.addEventListener('click', toggleNotesList);
+  });
+  const barAll = $('#notes-bar-all');
+  if (barAll) barAll.addEventListener('click', () => guardNoteSwitch(() => switchView('all')));
+  syncNotesChrome();
   const search = $('#note-search');
   if (search) search.addEventListener('input', () => { noteSearch = search.value || ''; renderNotes(); });
   const filterChip = $('#note-filter-chip');
@@ -4018,13 +4098,12 @@ function renderView() {
     subtitle = `所有月份中带这个标签的内容`;
   }
   $('#view-title').textContent = title;
-  $('#view-subtitle').textContent = subtitle;
   document.body.classList.toggle('notes-focus', currentView === 'notes');
   if (currentView !== 'notes') {
     document.body.classList.remove('notes-show-nav', 'notes-hide-list');
-    const toggleList = $('#notes-toggle-list');
-    if (toggleList) toggleList.title = '收起笔记列表';
+    exitUmoFullscreenFromParent();
   }
+  syncNotesChrome();
   const showListChrome = currentView === 'all' || currentView === 'today';
   const headerEl = $('#content-header');
   const quickBar = $('#quick-add-bar');
@@ -4080,6 +4159,8 @@ function renderView() {
 
 /** One canonical view switch used by sidebar clicks and keyboard shortcuts. */
 function switchView(view) {
+  if (view !== currentView && currentView === 'notes' && !guardNoteSwitch(() => switchView(view))) return;
+  exitUmoFullscreenFromParent();
   currentView = view;
   categoryFilter = null;
   listScope = 'all';
@@ -5822,6 +5903,8 @@ function bindEvents() {
     if (event.key === 'Escape') {
       if ($('#modal-root').children.length) {
         $('#modal-root').innerHTML = '';
+      } else if (document.body.classList.contains('umo-word-fullscreen')) {
+        exitUmoFullscreenFromParent();
       } else if ($('#editor-panel').classList.contains('open')) {
         closeEditor();
       }

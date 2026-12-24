@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob: mediastream:; font-src 'self' data:; connect-src 'self' https://www.google.com https://*.google.com wss://www.google.com wss://*.google.com; form-action 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob: mediastream: jianji-video: jianji-audio:; font-src 'self' data:; connect-src 'self' https://www.google.com https://*.google.com wss://www.google.com wss://*.google.com; form-action 'none'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>简记</title>
   <link rel="stylesheet" href="styles.css" />
@@ -239,6 +239,11 @@
                 </div>
 
                 <div class="note-footer">
+                  <div id="notes-float-bar" class="notes-float-bar">
+                    <button id="notes-bar-nav" class="notes-mini-btn" type="button" title="显示主导航" aria-label="显示主导航"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+                    <button id="notes-bar-list" class="notes-mini-btn" type="button" title="收起笔记列表" aria-label="收起笔记列表"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button>
+                    <button id="notes-bar-all" class="notes-mini-btn" type="button" title="返回全部内容" aria-label="返回全部内容"><svg viewBox="0 0 24 24"><path d="M14 6l-6 6 6 6M5 12h13"/></svg></button>
+                  </div>
                   <input id="note-tags" class="note-tags" placeholder="标签：工作, 灵感" autocomplete="off" />
                   <span id="note-count" class="note-count">0 字</span>
                   <span id="note-status">未保存</span>
