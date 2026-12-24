@@ -36,9 +36,8 @@ const options = ref({
   },
   async onSave(content, page, document) {
     const html = (content && content.html) || ''
-    const title = (document && document.title) || ''
-    // page 内含 Vue 响应式对象，无法被 postMessage 结构化克隆，只传纯字符串
-    window.parent.postMessage({ type: 'jianji-umo-save', html, title }, '*')
+    // 标题由简记左侧笔记栏统一管理；page/document 含 Vue 响应式对象无法克隆，只传纯正文字符串
+    window.parent.postMessage({ type: 'jianji-umo-save', html }, '*')
     return '已保存'
   },
   async onFileUpload(file) {

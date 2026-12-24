@@ -207,14 +207,16 @@ function noteManualSaveEnabled() {
 }
 
 function syncNoteManualSaveButton() {
-  const btn = $('#note-manual-save');
-  if (!btn) return;
   const on = noteManualSaveEnabled();
-  btn.classList.toggle('active', on);
-  btn.textContent = on ? '切换自动' : '切换手动';
-  btn.title = on
-    ? '当前为手动保存：点击切换为自动保存'
-    : '当前为自动保存：点击切换为手动保存';
+  $$('#note-save-mode .save-mode-btn').forEach((btn) => {
+    const active = (btn.dataset.saveMode === 'manual') === on;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
+  const status = $('#note-status');
+  if (status && !/^(保存中|保存失败)/.test(status.textContent || '')) {
+    status.textContent = on ? '手动保存 · 需点保存' : '自动保存 · 已就绪';
+  }
 }
 
 const NOTES_ICON_LIST = '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>';
@@ -313,8 +315,12 @@ function openNoteGuide() {
         <p>「插入链接」「插入表格」「查找替换（Ctrl+F）」「打印当前笔记」和「页面缩放」位于第二排右侧。搜索笔记请使用左侧「搜索笔记」框与「全部文件夹」筛选。</p>
       </section>
       <section>
+        <h4>标题、标签与导出</h4>
+        <p>在左侧「我的笔记」栏顶部可直接编辑当前笔记的标题与标签，点击已选中的笔记卡片会聚焦标题；底部「导出 Word」会生成保留粗体、颜色、列表、表格与图片的 .docx 文档，与整机备份互不影响。</p>
+      </section>
+      <section>
         <h4>保存方式</h4>
-        <p>底部「手动保存」按钮默认关闭，即编辑后约 1 秒自动保存；开启后<b>只有点「保存」按钮才会写入</b>，切换或新建笔记时会提示先保存，避免丢失内容。</p>
+        <p>底部「自动保存 / 手动保存」分段开关会常显当前模式，默认自动保存；切换到手动保存后<b>只有点「保存」按钮才会写入</b>，切换或新建笔记时会提示先保存，避免丢失内容。</p>
       </section>
     </div>
     <div class="modal-actions">
@@ -2394,7 +2400,10 @@ function noteItems() {
 
 function setNoteStatus(text, dirty) {
   const status = $('#note-status');
-  if (status) status.textContent = text;
+  if (status) {
+    const prefix = noteManualSaveEnabled() ? '手动保存 · ' : '自动保存 · ';
+    status.textContent = /^(自动保存|手动保存)/.test(text || '') ? text : prefix + text;
+  }
   if (typeof dirty === 'boolean') noteDirty = dirty;
 }
 
@@ -2465,7 +2474,7 @@ function updateNoteMeta() {
 
 function resizeNoteTitle() {
   const title = $('#note-title');
-  if (!title) return;
+  if (!title || title.tagName !== 'TEXTAREA') return;
   title.classList.toggle('long', String(title.value || '').length > 24);
   title.style.height = 'auto';
   title.style.height = `${Math.max(40, title.scrollHeight)}px`;
@@ -2542,9 +2551,7 @@ function noteUmoBindBridge() {
       }
     } else if (data.type === 'jianji-umo-save') {
       const body = $('#note-body');
-      const title = $('#note-title');
       if (body) body.innerHTML = data.html || '<p></p>';
-      if (title && data.title) title.value = data.title;
       if (noteUmoPendingForceSave) {
         noteUmoPendingForceSave = false;
         saveNote(false);
@@ -3874,19 +3881,24 @@ function noteNodeToMarkdown(node) {
   }
 }
 
-function exportNoteMarkdown() {
+async function exportNoteDocx() {
   const title = ($('#note-title') && $('#note-title').value.trim()) || '无标题笔记';
-  const body = $('#note-body');
-  if (!body) return;
-  const markdown = `# ${title}\n\n${noteNodeToMarkdown(body).replace(/\n{3,}/g, '\n\n').trim()}\n`;
-  const blob = new Blob([markdown], { type: 'text/markdown;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `${title.replace(/[\\/:*?"<>|]/g, '_').slice(0, 60)}.md`;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  toast('已导出', 'Markdown 文件已保存到下载目录');
+  const tags = String(($('#note-tags') && $('#note-tags').value) || '')
+    .split(/[,，]/).map((tag) => tag.trim()).filter(Boolean);
+  const frame = $('#note-umo-frame');
+  let html = ($('#note-body') && $('#note-body').innerHTML) || '<p></p>';
+  if (window.JIANJI_USE_UMO && frame && frame.contentWindow && frame.contentWindow.JianjiUmoEditor) {
+    const umo = frame.contentWindow.JianjiUmoEditor;
+    if (umo && typeof umo.getHTML === 'function') html = umo.getHTML() || html;
+  }
+  if (!api || typeof api.exportNoteDocx !== 'function') {
+    toast('导出失败', '当前版本不支持 Word 导出', true);
+    return;
+  }
+  const result = await api.exportNoteDocx({ title, html, tags });
+  if (!result || result.cancelled) return;
+  if (result.ok) toast('导出成功', `已保存带格式的 Word 文档：${title}.docx`);
+  else toast('导出失败', (result && result.error) || '请稍后重试', true);
 }
 
 function toggleNotePin() {
@@ -3943,7 +3955,11 @@ function bindNotes() {
   const list = $('#note-list');
   if (list) list.addEventListener('click', (event) => {
     const item = event.target.closest('[data-note-id]');
-    if (item) openNote(item.dataset.noteId);
+    if (!item) return;
+    if (item.dataset.noteId === noteId && currentView === 'notes') {
+      const titleInput = $('#note-title');
+      if (titleInput) titleInput.focus();
+    } else openNote(item.dataset.noteId);
   });
 
   const folderChip = $('#note-folder-chip');
@@ -3976,7 +3992,10 @@ function bindNotes() {
     title.addEventListener('keydown', (event) => {
       if (event.key === 'Enter') {
         event.preventDefault();
-        if (noteEditor) noteEditor.focus();
+        const frame = $('#note-umo-frame');
+        if (window.JIANJI_USE_UMO && frame && frame.contentWindow && frame.contentWindow.JianjiUmoEditor) {
+          frame.contentWindow.JianjiUmoEditor.focus();
+        } else if (noteEditor) noteEditor.focus();
         else if (body) body.focus();
       }
     });
@@ -4044,7 +4063,7 @@ function bindNotes() {
   const pin = $('#note-pin');
   if (pin) pin.addEventListener('click', toggleNotePin);
   const exportBtn = $('#note-export');
-  if (exportBtn) exportBtn.addEventListener('click', exportNoteMarkdown);
+  if (exportBtn) exportBtn.addEventListener('click', exportNoteDocx);
   const save = $('#note-save');
   if (save) save.addEventListener('click', () => {
     if (window.JIANJI_USE_UMO && noteUmoReady) {
@@ -4053,22 +4072,25 @@ function bindNotes() {
     } else saveNote(false);
   });
   if (window.JIANJI_USE_UMO) noteUmoBindBridge();
-  const manualSaveBtn = $('#note-manual-save');
-  if (manualSaveBtn) manualSaveBtn.addEventListener('click', async () => {
-    const next = !noteManualSaveEnabled();
-    try {
-      const nextState = await api.updateSettings({ noteManualSave: next });
-      if (nextState) state = nextState;
-      syncNoteManualSaveButton();
-      if (next) {
-        clearTimeout(noteSaveTimer);
-        toast('已开启手动保存', '编辑笔记后需点击「保存」按钮才会保存');
-      } else {
-        toast('已恢复自动保存', '编辑笔记后会自动保存');
+  $$('#note-save-mode .save-mode-btn').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const next = btn.dataset.saveMode === 'manual';
+      if (next === noteManualSaveEnabled()) return;
+      try {
+        const nextState = await api.updateSettings({ noteManualSave: next });
+        if (nextState) state = nextState;
+        syncNoteManualSaveButton();
+        if (next) {
+          clearTimeout(noteSaveTimer);
+          toast('已切换为手动保存', '编辑后需点击「保存」按钮才会保存');
+        } else {
+          toast('已切换为自动保存', '编辑后会自动保存');
+          if (noteDirty && noteId) saveNote(true);
+        }
+      } catch (error) {
+        toast('设置失败', error.message || '请稍后重试', true);
       }
-    } catch (error) {
-      toast('设置失败', error.message || '请稍后重试', true);
-    }
+    });
   });
   syncNoteManualSaveButton();
   const helpBtn = $('#note-help');

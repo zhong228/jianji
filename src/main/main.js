@@ -32,6 +32,7 @@ const { attachEdgeSnap } = require('./edge-snap');
 const nativeWindow = require('./native-window');
 const backupConverter = require('./backup-converter');
 const pdfExport = require('./pdf-export');
+const noteDocx = require('./note-docx');
 
 const ICON = path.join(__dirname, '../../build/icon.ico');
 const ICON_PNG = path.join(__dirname, '../../build/icon.png');
@@ -1943,6 +1944,26 @@ function registerIpc() {
       const filePath = path.join(dir, name);
       await fs.promises.writeFile(filePath, Buffer.from(base64, 'base64'));
       return { ok: true, path: filePath, name, mime };
+    } catch (error) {
+      return { ok: false, error: error.message };
+    }
+  });
+
+  ipcMain.handle('note:exportDocx', async (_event, payload) => {
+    try {
+      const title = String((payload && payload.title) || '无标题笔记').trim() || '无标题笔记';
+      const html = String((payload && payload.html) || '<p></p>');
+      const tags = (payload && payload.tags) || [];
+      const safeName = title.replace(/[\\/:*?"<>|]/g, '_').slice(0, 60) || '无标题笔记';
+      const saved = await dialog.showSaveDialog(mainWindow, {
+        title: '导出带格式的 Word 文档',
+        defaultPath: `${safeName}.docx`,
+        filters: [{ name: 'Word 文档', extensions: ['docx'] }]
+      });
+      if (saved.canceled || !saved.filePath) return { ok: false, cancelled: true };
+      const buffer = noteDocx.htmlToDocx({ title, html, tags });
+      await fs.promises.writeFile(saved.filePath, buffer);
+      return { ok: true, path: saved.filePath };
     } catch (error) {
       return { ok: false, error: error.message };
     }

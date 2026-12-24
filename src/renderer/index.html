@@ -210,13 +210,17 @@
               <aside class="notes-sidebar">
                 <div class="notes-sidebar-head">
                   <div class="notes-head-left">
-                    <button id="notes-toggle-nav" class="notes-mini-btn" type="button" title="显示主导航" aria-label="显示主导航"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
                     <strong>我的笔记</strong>
                   </div>
                   <div class="notes-head-right">
-                    <button id="notes-toggle-list" class="notes-mini-btn" type="button" title="收起笔记列表" aria-label="收起笔记列表"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button>
                     <button id="note-new" class="primary-btn small" type="button">新建</button>
                   </div>
+                </div>
+                <div id="note-meta-card" class="note-meta-card">
+                  <label class="note-meta-label" for="note-title">笔记标题</label>
+                  <input id="note-title" class="note-meta-title" type="text" maxlength="160" placeholder="点击输入标题" autocomplete="off" spellcheck="false" />
+                  <label class="note-meta-label" for="note-tags">标签</label>
+                  <input id="note-tags" class="note-meta-tags" type="text" placeholder="标签：工作, 灵感" autocomplete="off" />
                 </div>
                 <input id="note-search" class="field" type="search" placeholder="搜索笔记" autocomplete="off" />
                 <div class="notes-filter-wrap">
@@ -234,7 +238,6 @@
               <div class="notes-editor">
                 <iframe id="note-umo-frame" class="note-umo-frame" src="umo.html" title="Umo Word 文档编辑器"></iframe>
                 <div id="note-umo-mirror" class="note-umo-mirror">
-                  <textarea id="note-title" class="note-title" placeholder="标题" maxlength="160" rows="1" spellcheck="false"></textarea>
                   <div id="note-body" class="note-body" contenteditable="true" spellcheck="false"></div>
                 </div>
 
@@ -244,14 +247,16 @@
                     <button id="notes-bar-list" class="notes-mini-btn" type="button" title="收起笔记列表" aria-label="收起笔记列表"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button>
                     <button id="notes-bar-all" class="notes-mini-btn" type="button" title="返回全部内容" aria-label="返回全部内容"><svg viewBox="0 0 24 24"><path d="M14 6l-6 6 6 6M5 12h13"/></svg></button>
                   </div>
-                  <input id="note-tags" class="note-tags" placeholder="标签：工作, 灵感" autocomplete="off" />
                   <span id="note-count" class="note-count">0 字</span>
-                  <span id="note-status">未保存</span>
+                  <span id="note-status">自动保存 · 未保存</span>
+                  <div id="note-save-mode" class="note-save-mode" role="group" aria-label="保存方式">
+                    <button type="button" class="save-mode-btn" data-save-mode="auto" title="编辑后自动保存">自动保存</button>
+                    <button type="button" class="save-mode-btn" data-save-mode="manual" title="编辑后需点击「保存」按钮才会保存">手动保存</button>
+                  </div>
                   <button id="note-fullscreen" class="note-text-btn" type="button" title="全屏编辑（Ctrl+F11）">全屏编辑</button>
                   <button id="note-pin" class="note-text-btn" type="button">置顶</button>
-                  <button id="note-export" class="note-text-btn" type="button">导出 MD</button>
+                  <button id="note-export" class="note-text-btn" type="button">导出 Word</button>
                   <button id="note-delete" class="danger-ghost" type="button">删除</button>
-                  <button id="note-manual-save" class="note-text-btn" type="button" title="开启后需点击保存按钮才会保存">手动保存</button>
                   <button id="note-save" class="primary-btn small" type="button">保存</button>
                 </div>
               </div>

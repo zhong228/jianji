@@ -7514,3 +7514,83 @@ body.umo-word-fullscreen .notes-float-bar {
   transition: opacity .18s ease;
 }
 body.umo-word-fullscreen .notes-float-bar:hover { opacity: 1; }
+
+/* ---- 笔记栏信息区：标题与标签集中编辑，为编辑器留出空间 ---- */
+.note-meta-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--card);
+}
+.note-meta-label { font-size: 10px; font-weight: 600; color: var(--muted); letter-spacing: .04em; }
+.note-meta-title, .note-meta-tags {
+  width: 100%;
+  padding: 0 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--ink);
+  font-family: inherit;
+  outline: 0;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.note-meta-title { height: 34px; font-size: 13px; font-weight: 600; }
+.note-meta-tags { height: 30px; font-size: 11px; }
+.note-meta-title::placeholder, .note-meta-tags::placeholder { color: var(--muted); font-weight: 400; }
+.note-meta-title:focus, .note-meta-tags:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+/* ---- 保存方式分段控件：当前模式常显、可直接切换 ---- */
+.note-save-mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--panel);
+  flex: none;
+}
+.note-save-mode .save-mode-btn {
+  height: 26px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  font-family: inherit;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease;
+}
+.note-save-mode .save-mode-btn:hover { color: var(--ink); }
+.note-save-mode .save-mode-btn.active {
+  background: var(--accent-soft);
+  color: var(--accent-deep, var(--accent));
+  font-weight: 600;
+}
+.note-save-mode .save-mode-btn[data-save-mode="manual"].active {
+  background: rgba(200, 70, 47, 0.10);
+  color: #c8462f;
+}
+
+/* ---- 底部操作按钮字体与尺寸统一 ---- */
+.note-footer .note-text-btn,
+.note-footer .danger-ghost,
+.note-footer .primary-btn.small {
+  font-size: 11px;
+  font-family: inherit;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 0;
+  height: 32px;
+}
+.note-footer .danger-ghost { padding: 0 10px; }

@@ -121,6 +121,7 @@ contextBridge.exposeInMainWorld('jianji', {
   updateShortcutIcon: (input) => invoke('shortcut:updateIcon', input),
   exportData: () => invoke('data:export'),
   exportMarkdown: () => invoke('data:exportMarkdown'),
+  exportNoteDocx: (payload) => invoke('note:exportDocx', payload),
   exportPdf: () => invoke('data:exportPdf'),
   saveVoiceAudio: (payload) => invoke('voice:saveAudio', payload),
   saveNoteVideo: (payload) => invoke('note:saveVideo', payload),
