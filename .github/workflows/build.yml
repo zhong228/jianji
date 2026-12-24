@@ -1,0 +1,78 @@
+name: 简记 · 云端构建与发布
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: 'Release tag (e.g. v2.5.4-test)'
+        required: false
+        default: 'v2.5.4-test'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: 拉取源码
+        uses: actions/checkout@v4
+
+      - name: 安装 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: 安装依赖
+        run: npm install
+
+      - name: 确保 Electron 二进制就绪
+        shell: pwsh
+        run: |
+          node node_modules/electron/install.js
+          if (!(Test-Path node_modules/electron/dist/electron.exe)) {
+            throw "Electron 二进制下载失败：node_modules/electron/dist 不存在"
+          }
+
+      - name: 校验帮助内容一致性
+        run: npm run check:help
+
+      - name: 打包构建（portable + nsis）
+        run: npm run build:editor && npm run dist -- --publish never
+
+      - name: 发布 Release（仅 v* 标签触发）
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.tag_name || github.ref_name }}
+          name: 简记 ${{ github.event.inputs.tag_name || github.ref_name }}
+          generate_release_notes: true
+          files: |
+            release-v174/*.exe
+            release-v174/latest.yml
+
+      - name: 设置中文安装包显示名
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event.inputs.tag_name || github.ref_name }}
+        run: |
+          $cn = [string][char]0x7b80 + [char]0x8bb0
+          $install = $cn + '-' + [string][char]0x5b89 + [char]0x88c5 + [char]0x7248
+          $portable = $cn + '-' + [string][char]0x4fbf + [char]0x643a + [char]0x7248
+          $ver = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $rel = gh api "repos/$env:GITHUB_REPOSITORY/releases/tags/$env:TAG" | ConvertFrom-Json
+          foreach ($a in $rel.assets) {
+            $label = $null
+            if ($a.name -like '*setup*') { $label = "$install-$ver.exe" }
+            elseif ($a.name -like '*portable*') { $label = "$portable-$ver.exe" }
+            if ($label) {
+              gh api -X PATCH "repos/$env:GITHUB_REPOSITORY/releases/assets/$($a.id)" -f "label=$label"
+              Write-Output "labeled: $($a.name) -> $label"
+            }
+          }

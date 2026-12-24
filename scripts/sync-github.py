@@ -85,7 +85,7 @@ def local_files():
     """扫描工作区文件；不依赖本地 .git 仓库（源码唯一源为 GitHub）。"""
     result = {}
     for dirpath, dirnames, filenames in os.walk(ROOT):
-        dirnames[:] = [d for d in dirnames if d not in IGNORE_DIRS and not d.startswith(".")]
+        dirnames[:] = [d for d in dirnames if d not in IGNORE_DIRS and (not d.startswith(".") or d == ".github")]
         for name in filenames:
             if name.startswith(".") and name not in {".gitignore"}:
                 continue
