@@ -2795,6 +2795,14 @@ function registerIpc() {
     else closeReminderCardForSender(event.sender);
   });
 
+  ipcMain.handle('window:setFullScreen', async (_event, flag) => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.setFullScreen(!!flag);
+      return mainWindow.isFullScreen();
+    }
+    return false;
+  });
+
   ipcMain.handle('window:minimize', () => {
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.minimize();
   });
@@ -3033,6 +3041,7 @@ if (!gotLock) {
               'Accept-Ranges': 'bytes',
               'Content-Length': String(end - start + 1),
               'Content-Range': `bytes ${start}-${end}/${data.length}`,
+              'Access-Control-Allow-Origin': '*',
               'Cache-Control': 'no-store'
             }
           });
@@ -3044,6 +3053,7 @@ if (!gotLock) {
           headers: {
             'Accept-Ranges': 'bytes',
             'Content-Length': String(data.length),
+            'Access-Control-Allow-Origin': '*',
             'Cache-Control': 'no-store'
           }
         });
