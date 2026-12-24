@@ -1509,9 +1509,9 @@ function registerIpc() {
     const allowed = ['alwaysOnTop', 'minimizeToTray', 'startAtLogin', 'showMini',
       'miniOnlyOnStartup', 'privacyMode', 'privacyIdleMinutes', 'theme', 'colorTheme',
       'azureSpeechKey', 'azureSpeechRegion', 'miniWidth', 'miniHeight',
-      'quietHours', 'semanticSearch'];
+      'quietHours', 'semanticSearch', 'noteManualSave'];
     const booleanKeys = ['alwaysOnTop', 'minimizeToTray', 'startAtLogin', 'showMini',
-      'miniOnlyOnStartup', 'semanticSearch'];
+      'miniOnlyOnStartup', 'semanticSearch', 'noteManualSave'];
     const numberKeys = ['privacyMode', 'privacyIdleMinutes', 'miniWidth', 'miniHeight'];
     const clean = {};
     for (const key of allowed) {
