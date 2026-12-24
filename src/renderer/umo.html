@@ -12,10 +12,55 @@
     /* 视频节点填充容器，确保可见并可播放 */
     .umo-node-video video { width: 100%; height: 100%; object-fit: contain; background: #000; }
     .umo-node-video .uploading { background: rgba(0, 0, 0, .35); }
+    .umo-node-video video { display: block; min-width: 300px; min-height: 200px; }
   </style>
 </head>
 <body>
   <div id="umo-app"></div>
+  <!-- Umo 的视频/音频节点会尝试从 cdnUrl 加载 Plyr 播放器；离线环境下直接提供本地兼容层，
+       保留原生 <video controls> 与 Umo 自带缩放手柄，避免节点挂载中断导致视频无 src。 -->
+  <style id="plyr-style-plyr.css"></style>
+  <script id="plyr-script-plyr.min.js"></script>
+  <script>
+  (function () {
+    function PlyrShim(el) {
+      this.element = el;
+      this.listeners = {};
+      this.ready = false;
+      var self = this;
+      function fireReady() {
+        if (self.ready) return;
+        self.ready = true;
+        (self.listeners.ready || []).slice().forEach(function (cb) {
+          try { cb({ detail: { instance: self } }); } catch (_) {}
+        });
+      }
+      if (el && el.readyState >= 1) {
+        setTimeout(fireReady, 0);
+      } else {
+        if (el) {
+          el.addEventListener('loadedmetadata', fireReady, { once: true });
+          el.addEventListener('canplay', fireReady, { once: true });
+          el.addEventListener('error', fireReady, { once: true });
+        }
+        setTimeout(fireReady, 400);
+      }
+    }
+    PlyrShim.prototype.on = function (event, cb) {
+      if (!this.listeners[event]) this.listeners[event] = [];
+      this.listeners[event].push(cb);
+      if (event === 'ready' && this.ready) setTimeout(function () { try { cb({}); } catch (_) {} }, 0);
+      return this;
+    };
+    PlyrShim.prototype.off = function (event, cb) {
+      if (!this.listeners[event]) return this;
+      this.listeners[event] = this.listeners[event].filter(function (fn) { return fn !== cb; });
+      return this;
+    };
+    PlyrShim.prototype.destroy = function () { this.listeners = {}; return this; };
+    window.Plyr = PlyrShim;
+  })();
+  </script>
   <script src="umo-bundle.js"></script>
 </body>
 </html>

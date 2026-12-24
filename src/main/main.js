@@ -3082,6 +3082,7 @@ if (!gotLock) {
               'Accept-Ranges': 'bytes',
               'Content-Length': String(end - start + 1),
               'Content-Range': `bytes ${start}-${end}/${data.length}`,
+              'Access-Control-Allow-Origin': '*',
               'Cache-Control': 'no-store'
             }
           });
@@ -3093,6 +3094,7 @@ if (!gotLock) {
           headers: {
             'Accept-Ranges': 'bytes',
             'Content-Length': String(data.length),
+            'Access-Control-Allow-Origin': '*',
             'Cache-Control': 'no-store'
           }
         });
