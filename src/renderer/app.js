@@ -1561,7 +1561,10 @@ function applyTheme(settings = {}) {
 /* ------------------------------------------------------------------ */
 
 function applyState(next) {
-  state = next || state;
+  if (next && Array.isArray(next.items)) state = next;
+  else if (next && next.settings) {
+    state = { ...state, settings: { ...(state.settings || {}), ...next.settings } };
+  }
   applyTheme(state.settings || {});
   // Keep the titlebar mini button and the settings toggle in sync.
   const miniBtn = $('[data-win="mini"]');
@@ -4077,9 +4080,9 @@ function bindNotes() {
       const next = btn.dataset.saveMode === 'manual';
       if (next === noteManualSaveEnabled()) return;
       try {
-        const nextState = await api.updateSettings({ noteManualSave: next });
-        if (nextState) state = nextState;
-        syncNoteManualSaveButton();
+        // settings:update 只返回 settings，绝不能把整个 state 覆盖成 settings 对象
+        await api.updateSettings({ noteManualSave: next });
+        applyState(await api.getState());
         if (next) {
           clearTimeout(noteSaveTimer);
           toast('已切换为手动保存', '编辑后需点击「保存」按钮才会保存');
