@@ -44,6 +44,17 @@ jobs:
       - name: 打包构建（portable + nsis）
         run: npm run build:editor && npm run dist -- --publish never
 
+      - name: 上传测试产物（仅保留1天）
+        uses: actions/upload-artifact@v4
+        with:
+          name: jianji-win-x64
+          path: |
+            release-v174/*.exe
+            release-v174/latest.yml
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
       - name: 发布 Release（仅 v* 标签触发）
         if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
         uses: softprops/action-gh-release@v2
