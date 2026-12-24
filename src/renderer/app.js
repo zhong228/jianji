@@ -210,9 +210,10 @@ function syncNoteManualSaveButton() {
   if (!btn) return;
   const on = noteManualSaveEnabled();
   btn.classList.toggle('active', on);
+  btn.textContent = on ? '切换自动' : '切换手动';
   btn.title = on
-    ? '已开启手动保存：编辑后需点击「保存」按钮'
-    : '当前为自动保存：编辑后自动保存，点击可切换为手动保存';
+    ? '当前为手动保存：点击切换为自动保存'
+    : '当前为自动保存：点击切换为手动保存';
 }
 
 function guardNoteSwitch(action) {
@@ -2450,6 +2451,22 @@ function noteUmoBindBridge() {
       window.__jianjiUmoPending = null;
       if (pending) noteUmoPost(pending);
       else if (noteId) noteUmoLoad(state.items.find((entry) => entry.id === noteId));
+    } else if (data.type === 'jianji-umo-fullscreen') {
+      document.body.classList.toggle('umo-word-fullscreen', !!data.active);
+      if (api && api.setFullScreen) api.setFullScreen(!!data.active).catch(() => {});
+    } else if (data.type === 'jianji-umo-upload-video') {
+      const frame = $('#note-umo-frame');
+      api.saveNoteVideo({ data: data.data, mime: data.mime, name: data.name }).then((saved) => {
+        const ok = !!(saved && saved.ok && saved.path);
+        const url = ok ? `jianji-video://local/${encodeURIComponent(saved.path)}` : '';
+        if (frame && frame.contentWindow) frame.contentWindow.postMessage({
+          type: 'jianji-umo-upload-video-result', reqId: data.reqId, ok, url, error: saved && saved.error
+        }, '*');
+      }).catch((err) => {
+        if (frame && frame.contentWindow) frame.contentWindow.postMessage({
+          type: 'jianji-umo-upload-video-result', reqId: data.reqId, ok: false, error: err.message
+        }, '*');
+      });
     } else if (data.type === 'jianji-umo-save') {
       const body = $('#note-body');
       const title = $('#note-title');
@@ -3934,6 +3951,13 @@ function bindNotes() {
   window.addEventListener('resize', () => { if (noteToolkit) noteToolkit.showTools(); resizeNoteTitle(); });
   document.addEventListener('click', (event) => {
     if (noteImagePanel && !event.target.closest('.note-image-panel') && !event.target.closest('#note-image-more')) closeNoteImagePanel();
+  });
+  const fullscreenBtn = $('#note-fullscreen');
+  if (fullscreenBtn) fullscreenBtn.addEventListener('click', () => {
+    const frame = $('#note-umo-frame');
+    if (frame && frame.contentWindow && frame.contentWindow.JianjiUmoEditor) {
+      frame.contentWindow.JianjiUmoEditor.toggleFullscreen();
+    }
   });
   const pin = $('#note-pin');
   if (pin) pin.addEventListener('click', toggleNotePin);
