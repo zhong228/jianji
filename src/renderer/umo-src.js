@@ -2,6 +2,18 @@ import { createApp, h, ref, onMounted } from 'vue'
 import { UmoEditor } from '@umoteam/editor'
 import '@umoteam/editor/style'
 
+// 兜底占位：Umo 的 Ls() 在元素 id 存在时直接 resolve，避免离线加载外部 Plyr CDN
+if (!document.getElementById('plyr-style')) {
+  const style = document.createElement('style');
+  style.id = 'plyr-style';
+  document.head.appendChild(style);
+}
+if (!document.getElementById('plyr-script')) {
+  const script = document.createElement('script');
+  script.id = 'plyr-script';
+  document.head.appendChild(script);
+}
+
 const editorRef = ref(null)
 const options = ref({
   locale: 'zh-CN',

@@ -19,8 +19,8 @@
   <div id="umo-app"></div>
   <!-- Umo 的视频/音频节点会尝试从 cdnUrl 加载 Plyr 播放器；离线环境下直接提供本地兼容层，
        保留原生 <video controls> 与 Umo 自带缩放手柄，避免节点挂载中断导致视频无 src。 -->
-  <style id="plyr-style-plyr.css"></style>
-  <script id="plyr-script-plyr.min.js"></script>
+  <style id="plyr-style"></style>
+  <script id="plyr-script"></script>
   <script>
   (function () {
     function PlyrShim(el) {
