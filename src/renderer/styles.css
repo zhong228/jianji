@@ -7457,3 +7457,31 @@ body.notes-focus .notes-layout { grid-template-columns: 240px 1fr; gap: 12px; }
 body.notes-focus.notes-hide-list .notes-layout { grid-template-columns: 1fr; }
 body.notes-focus.notes-hide-list .notes-sidebar { display: none; }
 body.notes-focus.notes-hide-list .notes-editor { grid-column: 1; }
+
+
+/* ---- Umo 独立 Word 全屏编辑模式 ---------------------------------- */
+body.umo-word-fullscreen .titlebar,
+body.umo-word-fullscreen .workspace > .sidebar,
+body.umo-word-fullscreen .notes-sidebar,
+body.umo-word-fullscreen .note-footer,
+body.umo-word-fullscreen .shortcut-bar {
+  display: none !important;
+}
+body.umo-word-fullscreen .workspace { padding-bottom: 0 !important; }
+body.umo-word-fullscreen .main-area { padding: 0 !important; }
+body.umo-word-fullscreen .notes-editor {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  z-index: 99999 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: var(--card) !important;
+}
+body.umo-word-fullscreen .note-umo-frame { width: 100%; height: 100%; }
+.note-footer #note-manual-save.active {
+  background: var(--accent-soft);
+  color: var(--accent-deep, var(--accent));
+  border-color: var(--accent);
+}
