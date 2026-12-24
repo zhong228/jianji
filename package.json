@@ -1,6 +1,6 @@
 {
   "name": "jianji-notes",
-  "version": "2.5.4",
+  "version": "2.5.5",
   "description": "本地便签 / 待办 / 提醒桌面工具",
   "main": "src/main/main.js",
   "author": "local",
