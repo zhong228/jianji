@@ -88,6 +88,7 @@ contextBridge.exposeInMainWorld('jianji', {
   clearTimeline: () => invoke('timeline:clear'),
 
   startWindowResize: (edge) => send('window:resize-start', { edge }),
+  setFullScreen: (flag) => invoke('window:setFullScreen', flag),
   minimize: () => invoke('window:minimize'),
   maximize: () => invoke('window:maximize'),
   closeWindow: () => invoke('window:close'),
