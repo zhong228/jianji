@@ -31,13 +31,42 @@ const options = ref({
   },
   async onFileUpload(file) {
     if (!file) throw new Error('没有找到要上传的文件')
+    const id = String(Date.now()) + Math.random().toString(36).slice(2, 6)
+    if (String(file.type || '').startsWith('video/')) {
+      // 视频走本地 jianji-video 协议，避免巨型 data URL 与 CORS 问题
+      const base64 = await new Promise((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => resolve(String(reader.result || '').replace(/^data:[^;,]+;base64,/, ''))
+        reader.onerror = () => reject(new Error('读取视频失败'))
+        reader.readAsDataURL(file)
+      })
+      const url = await new Promise((resolve, reject) => {
+        const reqId = id
+        const timer = setTimeout(() => {
+          window.removeEventListener('message', onReply)
+          reject(new Error('视频保存超时'))
+        }, 60000)
+        function onReply(event) {
+          const d = event.data || {}
+          if (d.type !== 'jianji-umo-upload-video-result' || d.reqId !== reqId) return
+          clearTimeout(timer)
+          window.removeEventListener('message', onReply)
+          if (d.ok) resolve(d.url)
+          else reject(new Error(d.error || '视频保存失败'))
+        }
+        window.addEventListener('message', onReply)
+        window.parent.postMessage({ type: 'jianji-umo-upload-video', reqId, data: base64,
+          mime: file.type || 'video/mp4', name: file.name || '视频.mp4' }, '*')
+      })
+      return { id, url, name: file.name, type: file.type, size: file.size, uploaded: true }
+    }
     const url = await new Promise((resolve, reject) => {
       const reader = new FileReader()
       reader.onload = () => resolve(String(reader.result || ''))
       reader.onerror = () => reject(new Error('读取文件失败'))
       reader.readAsDataURL(file)
     })
-    return { id: String(Date.now()) + Math.random().toString(36).slice(2, 6), url, name: file.name, type: file.type, size: file.size }
+    return { id, url, name: file.name, type: file.type, size: file.size }
   }
 })
 
@@ -47,6 +76,26 @@ const UmoHost = {
       window.JianjiUmoReady = true
       window.JianjiUmoEditor = editorRef.value
       window.parent.postMessage({ type: 'jianji-umo-ready' }, '*')
+      let lastFullscreen = false
+      const syncFullscreen = () => {
+        const el = document.querySelector('.umo-editor-is-fullscreen')
+        const active = !!el
+        if (active === lastFullscreen) return
+        lastFullscreen = active
+        window.parent.postMessage({ type: 'jianji-umo-fullscreen', active }, '*')
+      }
+      const observer = new MutationObserver(syncFullscreen)
+      observer.observe(document.body, { attributes: true, subtree: true, attributeFilter: ['class'] })
+      setInterval(syncFullscreen, 400)
+      syncFullscreen()
+      const origToggle = editorRef.value && editorRef.value.toggleFullscreen
+      if (origToggle) {
+        editorRef.value.toggleFullscreen = (...args) => {
+          const result = origToggle(...args)
+          setTimeout(syncFullscreen, 30)
+          return result
+        }
+      }
     })
     return () => h('div', { class: 'jianji-umo-host' }, [h(UmoEditor, { ref: editorRef, ...options.value })])
   }
