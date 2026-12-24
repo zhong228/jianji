@@ -88,6 +88,17 @@ const UmoHost = {
       observer.observe(document.body, { attributes: true, subtree: true, attributeFilter: ['class'] })
       setInterval(syncFullscreen, 400)
       syncFullscreen()
+      // Umo 视频节点硬编码了 crossorigin="anonymous"，本地 jianji-video:// 媒体在 CORS
+      // 模式下会被 Chromium 拒绝；移除该属性后使用原生 controls 正常播放。
+      const corsObserver = new MutationObserver(() => {
+        document.querySelectorAll('video[crossorigin], audio[crossorigin]').forEach((el) => {
+          if (el.dataset.jianjiLocalMedia) return;
+          el.dataset.jianjiLocalMedia = '1';
+          el.removeAttribute('crossorigin');
+          el.load();
+        });
+      });
+      corsObserver.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['crossorigin'] });
       const origToggle = editorRef.value && editorRef.value.toggleFullscreen
       if (origToggle) {
         editorRef.value.toggleFullscreen = (...args) => {
@@ -116,7 +127,7 @@ window.addEventListener('message', (event) => {
   else if (data.type === 'jianji-umo-save-now' && editorRef.value) editorRef.value.saveContent(false)
   else if (data.type === 'jianji-umo-exit-fullscreen') {
     const api = editorRef.value;
-    if (document.querySelector('.umo-editor-is-fullscreen') && api) {
+    if ((document.fullscreenElement || document.querySelector('.umo-editor-is-fullscreen')) && api) {
       if (api.commands && api.commands.exitFullscreen) api.commands.exitFullscreen();
       else if (api.toggleFullscreen) api.toggleFullscreen();
     }

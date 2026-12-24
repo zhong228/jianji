@@ -3915,7 +3915,9 @@ function bindNotes() {
     if (btn) btn.addEventListener('click', toggleNotesList);
   });
   const barAll = $('#notes-bar-all');
-  if (barAll) barAll.addEventListener('click', () => guardNoteSwitch(() => switchView('all')));
+  if (barAll) barAll.addEventListener('click', () => {
+    if (guardNoteSwitch(() => switchView('all'))) switchView('all');
+  });
   syncNotesChrome();
   const search = $('#note-search');
   if (search) search.addEventListener('input', () => { noteSearch = search.value || ''; renderNotes(); });
