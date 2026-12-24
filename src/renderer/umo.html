@@ -7,6 +7,11 @@
   <link rel="stylesheet" href="umo-bundle.css" />
   <style>
     html, body, #umo-app, .jianji-umo-host { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; }
+    /* 悬浮工具栏上移，避免遮挡选中图片与正文 */
+    .umo-editor-bubble-menu { margin-top: -62px !important; }
+    /* 视频节点填充容器，确保可见并可播放 */
+    .umo-node-video video { width: 100%; height: 100%; object-fit: contain; background: #000; }
+    .umo-node-video .uploading { background: rgba(0, 0, 0, .35); }
   </style>
 </head>
 <body>
