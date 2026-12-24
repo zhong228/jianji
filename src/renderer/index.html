@@ -208,37 +208,88 @@
           <section id="notes-view" class="view notes-view">
             <div class="notes-layout">
               <aside class="notes-sidebar">
-                <div class="notes-sidebar-head">
-                  <div class="notes-head-left">
-                    <strong>我的笔记</strong>
+                <!-- 模式一：笔记库（浏览、筛选、选择已有笔记修改） -->
+                <div id="notes-library-pane" class="notes-pane">
+                  <div class="notes-sidebar-head">
+                    <div class="notes-head-left">
+                      <strong>我的笔记</strong>
+                      <span id="notes-total-count" class="notes-total-count">0</span>
+                    </div>
+                    <div class="notes-head-right">
+                      <button id="note-new" class="primary-btn small" type="button">＋ 新建</button>
+                    </div>
                   </div>
-                  <div class="notes-head-right">
-                    <button id="note-new" class="primary-btn small" type="button">新建</button>
+                  <input id="note-search" class="field" type="search" placeholder="搜索笔记" autocomplete="off" />
+                  <div class="notes-filter-wrap">
+                    <button id="note-filter-chip" class="notes-filter-chip" type="button">
+                      <svg viewBox="0 0 24 24"><path d="M4 6.5A1.5 1.5 0 015.5 5H10l2 2h6.5A1.5 1.5 0 0120 8.5v9a1.5 1.5 0 01-1.5 1.5h-13A1.5 1.5 0 014 17.5z"/></svg>
+                      <span id="note-filter-name">全部文件夹</span>
+                      <span id="note-filter-count" class="notes-filter-count">0</span>
+                      <svg class="chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+                    </button>
+                    <div id="note-filter-menu" class="note-filter-menu hidden"></div>
+                  </div>
+                  <div id="note-current-card" class="note-current-card hidden">
+                    <div class="note-current-head">
+                      <span class="note-current-badge">编辑中 · 修改当前笔记</span>
+                      <span id="note-current-state" class="note-current-state">已保存</span>
+                    </div>
+                    <label class="note-meta-label" for="note-title">标题</label>
+                    <input id="note-title" class="note-meta-title" type="text" maxlength="160" placeholder="点击修改标题" autocomplete="off" spellcheck="false" />
+                    <label class="note-meta-label" for="note-tags">标签</label>
+                    <input id="note-tags" class="note-meta-tags" type="text" placeholder="标签：工作, 灵感" autocomplete="off" />
+                  </div>
+                  <div class="notes-list-head">
+                    <span>笔记列表</span>
+                    <span id="note-list-count" class="notes-list-count">0 篇</span>
+                  </div>
+                  <div id="note-list" class="note-list"></div>
+                </div>
+
+                <!-- 模式二：新建笔记（独立表单，与列表和当前编辑完全隔离） -->
+                <div id="notes-create-pane" class="notes-pane hidden">
+                  <div class="notes-create-head">
+                    <button id="note-create-back" class="notes-mini-btn" type="button" title="返回笔记库" aria-label="返回笔记库">
+                      <svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>
+                    </button>
+                    <strong>新建笔记</strong>
+                    <span class="notes-create-badge">新建</span>
+                  </div>
+                  <div class="notes-create-body">
+                    <p class="notes-create-tip">填写基本信息后创建，正文在右侧 Word 编辑器中撰写。</p>
+                    <label class="note-meta-label" for="note-create-title">标题</label>
+                    <input id="note-create-title" class="note-meta-title" type="text" maxlength="160" placeholder="给新笔记起个标题" autocomplete="off" spellcheck="false" />
+                    <label class="note-meta-label" for="note-create-tags">标签</label>
+                    <input id="note-create-tags" class="note-meta-tags" type="text" placeholder="标签：工作, 灵感（可留空）" autocomplete="off" />
+                    <label class="note-meta-label" for="note-create-folder">存放文件夹</label>
+                    <select id="note-create-folder" class="note-select notes-create-folder"></select>
+                  </div>
+                  <div class="notes-create-actions">
+                    <button id="note-create-submit" class="primary-btn" type="button">创建并编辑</button>
+                    <button id="note-create-cancel" class="ghost-btn" type="button">取消</button>
                   </div>
                 </div>
-                <div id="note-meta-card" class="note-meta-card">
-                  <label class="note-meta-label" for="note-title">笔记标题</label>
-                  <input id="note-title" class="note-meta-title" type="text" maxlength="160" placeholder="点击输入标题" autocomplete="off" spellcheck="false" />
-                  <label class="note-meta-label" for="note-tags">标签</label>
-                  <input id="note-tags" class="note-meta-tags" type="text" placeholder="标签：工作, 灵感" autocomplete="off" />
-                </div>
-                <input id="note-search" class="field" type="search" placeholder="搜索笔记" autocomplete="off" />
-                <div class="notes-filter-wrap">
-                  <button id="note-filter-chip" class="notes-filter-chip" type="button">
-                    <svg viewBox="0 0 24 24"><path d="M4 6.5A1.5 1.5 0 015.5 5H10l2 2h6.5A1.5 1.5 0 0120 8.5v9a1.5 1.5 0 01-1.5 1.5h-13A1.5 1.5 0 014 17.5z"/></svg>
-                    <span id="note-filter-name">全部文件夹</span>
-                    <span id="note-filter-count" class="notes-filter-count">0</span>
-                    <svg class="chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
-                  </button>
-                  <div id="note-filter-menu" class="note-filter-menu hidden"></div>
-                </div>
-                <div id="note-list" class="note-list"></div>
               </aside>
 
               <div class="notes-editor">
                 <iframe id="note-umo-frame" class="note-umo-frame" src="umo.html" title="Umo Word 文档编辑器"></iframe>
                 <div id="note-umo-mirror" class="note-umo-mirror">
                   <div id="note-body" class="note-body" contenteditable="true" spellcheck="false"></div>
+                </div>
+                <div id="notes-empty-stage" class="notes-stage hidden">
+                  <div class="notes-stage-card">
+                    <div class="notes-stage-icon"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></svg></div>
+                    <h3>还没有打开笔记</h3>
+                    <p>在左侧选择一篇笔记开始修改，或点击「＋ 新建」创建一篇新笔记。</p>
+                    <button id="notes-empty-create" class="primary-btn small" type="button">＋ 新建笔记</button>
+                  </div>
+                </div>
+                <div id="notes-create-stage" class="notes-stage hidden">
+                  <div class="notes-stage-card">
+                    <div class="notes-stage-icon"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></div>
+                    <h3>正在新建笔记</h3>
+                    <p>在左侧填写标题、标签和文件夹，点击「创建并编辑」后开始撰写正文。</p>
+                  </div>
                 </div>
 
                 <div class="note-footer">

@@ -77,15 +77,25 @@ def git_blob_sha(data):
     return hashlib.sha1(("blob %d\0" % len(data)).encode("ascii") + data).hexdigest()
 
 
+IGNORE_DIRS = {".git", "node_modules", "release", "dist", "out", "backup", "jianji-audio", "__pycache__"}
+IGNORE_EXTS = {".bak", ".tmp", ".pyc", ".log"}
+
+
 def local_files():
-    raw = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT)
+    """扫描工作区文件；不依赖本地 .git 仓库（源码唯一源为 GitHub）。"""
     result = {}
-    for rel in raw.decode("utf-8").split("\0"):
-        if not rel:
-            continue
-        with open(os.path.join(ROOT, rel), "rb") as fh:
-            data = fh.read()
-        result[rel.replace("\\", "/")] = (git_blob_sha(data), data)
+    for dirpath, dirnames, filenames in os.walk(ROOT):
+        dirnames[:] = [d for d in dirnames if d not in IGNORE_DIRS and not d.startswith(".")]
+        for name in filenames:
+            if name.startswith(".") and name not in {".gitignore"}:
+                continue
+            if os.path.splitext(name)[1] in IGNORE_EXTS:
+                continue
+            full = os.path.join(dirpath, name)
+            rel = os.path.relpath(full, ROOT).replace("\\", "/")
+            with open(full, "rb") as fh:
+                data = fh.read()
+            result[rel] = (git_blob_sha(data), data)
     return result
 
 

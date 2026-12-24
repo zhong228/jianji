@@ -190,6 +190,7 @@ function contentItems() {
 }
 
 let noteId = null;
+let noteCreateMode = false;
 let noteDirty = false;
 let noteSaving = false;
 let noteSaveQueued = false;
@@ -2408,6 +2409,100 @@ function setNoteStatus(text, dirty) {
     status.textContent = /^(自动保存|手动保存)/.test(text || '') ? text : prefix + text;
   }
   if (typeof dirty === 'boolean') noteDirty = dirty;
+  const curState = $('#note-current-state');
+  if (curState) {
+    curState.textContent = noteDirty ? '未保存' : '已保存';
+    curState.classList.toggle('dirty', noteDirty);
+  }
+}
+
+/* ---- 侧栏双模式：笔记库（浏览/修改）与新建笔记（独立创建）互斥 ---- */
+function syncNoteStages() {
+  const library = $('#notes-library-pane');
+  const create = $('#notes-create-pane');
+  const emptyStage = $('#notes-empty-stage');
+  const createStage = $('#notes-create-stage');
+  const currentCard = $('#note-current-card');
+  if (library) library.classList.toggle('hidden', noteCreateMode);
+  if (create) create.classList.toggle('hidden', !noteCreateMode);
+  if (createStage) createStage.classList.toggle('hidden', !noteCreateMode);
+  if (emptyStage) emptyStage.classList.toggle('hidden', noteCreateMode || !!noteId || currentView !== 'notes');
+  if (currentCard) currentCard.classList.toggle('hidden', !noteId || noteCreateMode);
+}
+
+function setNoteCreateMode(active, opts) {
+  noteCreateMode = !!active;
+  if (noteCreateMode) {
+    renderNoteFolders();
+    const title = $('#note-create-title');
+    const tags = $('#note-create-tags');
+    const folder = $('#note-create-folder');
+    if (title) title.value = '';
+    if (tags) tags.value = '';
+    if (folder) {
+      const target = noteFolderId || (unlockedCategories()[0] || {}).id || '';
+      if (target && Array.from(folder.options || []).some((option) => option.value === target)) folder.value = target;
+    }
+  }
+  syncNoteStages();
+  if (noteCreateMode && !(opts && opts.noFocus)) {
+    setTimeout(() => {
+      const title = $('#note-create-title');
+      if (title && noteCreateMode) title.focus();
+    }, 30);
+  }
+}
+
+function openNoteCreate() {
+  if (noteCreateMode) return;
+  if (!guardNoteSwitch(() => openNoteCreate())) return;
+  setNoteCreateMode(true);
+}
+
+function closeNoteCreate() {
+  if (!noteCreateMode) return;
+  const title = String(($('#note-create-title') && $('#note-create-title').value) || '').trim();
+  const tags = String(($('#note-create-tags') && $('#note-create-tags').value) || '').trim();
+  if (title || tags) confirmModal('放弃新建笔记？', '已填写的标题和标签将不会保存。', '放弃', () => setNoteCreateMode(false));
+  else setNoteCreateMode(false);
+}
+
+async function submitNoteCreate() {
+  if (!noteCreateMode) return;
+  const title = String(($('#note-create-title') && $('#note-create-title').value || '').trim()) || '无标题笔记';
+  const tags = String(($('#note-create-tags') && $('#note-create-tags').value) || '')
+    .split(/[,，]/).map((tag) => tag.trim()).filter(Boolean).slice(0, 12);
+  const categoryId = ($('#note-create-folder') && $('#note-create-folder').value) || noteFolderId;
+  const doCreate = async () => {
+    try {
+      const payload = {
+        title,
+        content: `${NOTE_RICH_MARK}<p></p>`,
+        checklist: [],
+        tags,
+        priority: 'normal',
+        attachments: []
+      };
+      const result = await api.addItem({ type: 'note', categoryId, payload, completed: false, pinned: false });
+      const createdId = typeof result === 'string' ? result : (result && result.id);
+      state = await api.getState();
+      noteDirty = false;
+      setNoteCreateMode(false);
+      renderSidebar();
+      if (createdId) openNote(createdId);
+      toast('已创建笔记', title);
+      const frame = $('#note-umo-frame');
+      if (frame && frame.contentWindow && frame.contentWindow.JianjiUmoEditor) {
+        setTimeout(() => {
+          try { frame.contentWindow.JianjiUmoEditor.focus(); } catch (_) { /* ignore */ }
+        }, 80);
+      }
+    } catch (error) {
+      toast('创建失败', error.message || '请稍后重试', true);
+    }
+  };
+  if (noteDirty && noteId) guardNoteSwitch(doCreate);
+  else await doCreate();
 }
 
 function renderNoteFolders() {
@@ -2438,11 +2533,26 @@ function renderNoteFolders() {
   if (editorMenu) {
     editorMenu.innerHTML = categories.map((category) => `<button type="button" data-folder="${category.id}" class="${category.id === noteFolderId ? 'active' : ''}"><span>${escapeHtml(category.name)}</span>${category.id === noteFolderId ? '<span>✓</span>' : ''}</button>`).join('') || '<div class="note-list-time">暂无可用文件夹</div>';
   }
+  const createFolder = $('#note-create-folder');
+  if (createFolder) {
+    const preferred = createFolder.value || noteFolderId;
+    createFolder.innerHTML = categories.map((category) => `<option value="${category.id}">${escapeHtml(category.name)}</option>`).join('');
+    if (categories.some((category) => category.id === preferred)) createFolder.value = preferred;
+    else if (categories[0]) createFolder.value = categories[0].id;
+  }
 }
 
 function renderNotes() {
   renderNoteFolders();
+  const totalCount = $('#notes-total-count');
+  if (totalCount) totalCount.textContent = state.items.filter(isRichNote).length;
+  const listCount = $('#note-list-count');
   const list = $('#note-list');
+  syncNoteStages();
+  if (listCount) {
+    const shown = list ? noteItems().length : 0;
+    listCount.textContent = `${shown} 篇`;
+  }
   if (!list) return;
   const items = noteItems();
   list.innerHTML = items.length ? items.map((item) => {
@@ -2566,6 +2676,7 @@ function noteUmoBindBridge() {
 }
 
 function openNote(id) {
+  if (noteCreateMode) setNoteCreateMode(false);
   if (!guardNoteSwitch(() => openNote(id))) return;
   const item = state.items.find((entry) => entry.id === id && entry.type === 'note');
   if (!item) return;
@@ -2594,30 +2705,6 @@ function openNote(id) {
   updateNoteMeta();
   setNoteStatus('已保存', false);
   renderNotes();
-}
-
-async function newNote() {
-  if (!guardNoteSwitch(() => newNote())) return;
-  if (noteDirty && noteId) await saveNote(true);
-  clearTimeout(noteSaveTimer);
-  noteId = null;
-  noteDirty = false;
-  const title = $('#note-title');
-  const body = $('#note-body');
-  const tags = $('#note-tags');
-  const time = $('#note-time');
-  if (title) title.value = '';
-  resizeNoteTitle();
-  if (window.JIANJI_USE_UMO) noteUmoLoad(null);
-  else if (noteEditor) noteEditor.setContent('<p></p>');
-  else if (body) body.innerHTML = '';
-  if (tags) tags.value = '';
-  if (time) time.textContent = '新建笔记';
-  notePinned = false;
-  updateNoteMeta();
-  setNoteStatus('未保存', false);
-  renderNotes();
-  if (title) title.focus();
 }
 
 function collectNoteImages() {
@@ -2746,7 +2833,7 @@ async function saveNote(silent) {
 
 function deleteNote() {
   if (!noteId) {
-    newNote();
+    openNoteCreate();
     return;
   }
   const title = ($('#note-title') && $('#note-title').value.trim()) || '这篇笔记';
@@ -2757,7 +2844,6 @@ function deleteNote() {
     setNoteStatus('已删除', false);
     renderSidebar();
     renderNotes();
-    newNote();
   });
 }
 
@@ -3922,7 +4008,20 @@ function updateNoteToolbarState() {
 
 function bindNotes() {
   const newBtn = $('#note-new');
-  if (newBtn) newBtn.addEventListener('click', () => { newNote(); });
+  if (newBtn) newBtn.addEventListener('click', openNoteCreate);
+  const emptyCreate = $('#notes-empty-create');
+  if (emptyCreate) emptyCreate.addEventListener('click', openNoteCreate);
+  const createBack = $('#note-create-back');
+  if (createBack) createBack.addEventListener('click', closeNoteCreate);
+  const createCancel = $('#note-create-cancel');
+  if (createCancel) createCancel.addEventListener('click', closeNoteCreate);
+  const createSubmit = $('#note-create-submit');
+  if (createSubmit) createSubmit.addEventListener('click', submitNoteCreate);
+  [$('#note-create-title'), $('#note-create-tags')].forEach((input) => {
+    if (input) input.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') { event.preventDefault(); submitNoteCreate(); }
+    });
+  });
   [$('#notes-toggle-nav'), $('#notes-bar-nav')].forEach((btn) => {
     if (btn) btn.addEventListener('click', toggleNotesNav);
   });
@@ -4188,6 +4287,7 @@ function renderView() {
 function switchView(view) {
   if (view !== currentView && currentView === 'notes' && !guardNoteSwitch(() => switchView(view))) return;
   exitUmoFullscreenFromParent();
+  if (noteCreateMode) setNoteCreateMode(false);
   currentView = view;
   categoryFilter = null;
   listScope = 'all';
