@@ -218,6 +218,7 @@ function syncNoteManualSaveButton() {
   if (status && !/^(保存中|保存失败)/.test(status.textContent || '')) {
     status.textContent = on ? '手动保存 · 需点保存' : '自动保存 · 已就绪';
   }
+  noteUmoPost({ type: 'jianji-umo-mode', manual: on });
 }
 
 const NOTES_ICON_LIST = '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>';
@@ -2626,6 +2627,13 @@ function noteUmoLoad(item) {
   else window.__jianjiUmoPending = payload;
 }
 
+function requestNoteSave() {
+  if (window.JIANJI_USE_UMO && noteUmoReady) {
+    noteUmoPendingForceSave = true;
+    noteUmoPost({ type: 'jianji-umo-save-now' });
+  } else saveNote(false);
+}
+
 function noteUmoBindBridge() {
   window.addEventListener('message', (event) => {
     const data = event.data || {};
@@ -2635,6 +2643,7 @@ function noteUmoBindBridge() {
       window.__jianjiUmoPending = null;
       if (pending) noteUmoPost(pending);
       else if (noteId) noteUmoLoad(state.items.find((entry) => entry.id === noteId));
+      noteUmoPost({ type: 'jianji-umo-mode', manual: noteManualSaveEnabled() });
     } else if (data.type === 'jianji-umo-fullscreen') {
       document.body.classList.toggle('umo-word-fullscreen', !!data.active);
       if (api && api.setFullScreen) api.setFullScreen(!!data.active).catch(() => {});
@@ -2662,10 +2671,12 @@ function noteUmoBindBridge() {
           switchView(views[Number(key) - 1]);
         }
       }
+    } else if (data.type === 'jianji-umo-request-save') {
+      requestNoteSave();
     } else if (data.type === 'jianji-umo-save') {
       const body = $('#note-body');
       if (body) body.innerHTML = data.html || '<p></p>';
-      if (noteUmoPendingForceSave) {
+      if (data.force || noteUmoPendingForceSave) {
         noteUmoPendingForceSave = false;
         saveNote(false);
       } else {
@@ -4167,12 +4178,7 @@ function bindNotes() {
   const exportBtn = $('#note-export');
   if (exportBtn) exportBtn.addEventListener('click', exportNoteDocx);
   const save = $('#note-save');
-  if (save) save.addEventListener('click', () => {
-    if (window.JIANJI_USE_UMO && noteUmoReady) {
-      noteUmoPendingForceSave = true;
-      noteUmoPost({ type: 'jianji-umo-save-now' });
-    } else saveNote(false);
-  });
+  if (save) save.addEventListener('click', () => requestNoteSave());
   if (window.JIANJI_USE_UMO) noteUmoBindBridge();
   $$('#note-save-mode .save-mode-btn').forEach((btn) => {
     btn.addEventListener('click', async () => {

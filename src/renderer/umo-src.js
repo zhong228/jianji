@@ -15,6 +15,8 @@ if (!document.getElementById('plyr-script')) {
 }
 
 const editorRef = ref(null)
+let manualSave = false
+let forceSave = false
 const options = ref({
   locale: 'zh-CN',
   theme: 'light',
@@ -29,16 +31,24 @@ const options = ref({
   document: {
     title: '',
     content: '<p></p>',
-    autoSave: { enabled: true, interval: 3000 },
+    // 仅用于把 Umo 正文静默同步给宿主镜像；真正落盘时机完全由宿主控制（自动/手动保存）
+    autoSave: { enabled: true, interval: 1000 },
     enableBubbleMenu: true,
     enableBlockMenu: true,
     enableMarkdown: true
   },
   async onSave(content, page, document) {
     const html = (content && content.html) || ''
+    const isForce = forceSave
+    forceSave = false
     // 标题由简记左侧笔记栏统一管理；page/document 含 Vue 响应式对象无法克隆，只传纯正文字符串
-    window.parent.postMessage({ type: 'jianji-umo-save', html }, '*')
-    return '已保存'
+    window.parent.postMessage({ type: 'jianji-umo-save', html, force: isForce }, '*')
+    // 定时同步静默进行；手动保存模式下绝不弹「已保存」提示，避免误以为仍在自动保存
+    return isForce ? '已保存' : { status: 'success', message: '', showMessage: false }
+  },
+  async onFileDelete() {
+    // 本地笔记使用内联 data URL / jianji-video://，删除节点即完成清理，无需远端删除
+    return true
   },
   async onFileUpload(file) {
     if (!file) throw new Error('没有找到要上传的文件')
@@ -110,6 +120,24 @@ const UmoHost = {
         });
       });
       corsObserver.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['crossorigin'] });
+      // 图片/文本浮动工具栏默认跟随选区定位，且被页面缩放容器的 transform 困住，
+      // 密集排版时会压在正在编辑的图片上；搬运到 body 并停靠在顶部功能区下方，彻底避免遮挡。
+      const dockBubbleMenus = () => {
+        const toolbar = document.querySelector('.umo-toolbar')
+        if (toolbar) {
+          const bottom = Math.round(toolbar.getBoundingClientRect().bottom)
+          if (bottom > 0) document.documentElement.style.setProperty('--jianji-toolbar-bottom', bottom + 'px')
+        }
+        document.querySelectorAll('.umo-editor-bubble-menu').forEach((el) => {
+          if (el.parentElement === document.body) return
+          el.classList.add('jianji-docked-menu')
+          document.body.appendChild(el)
+        })
+      }
+      const bubbleObserver = new MutationObserver(dockBubbleMenus)
+      bubbleObserver.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] })
+      setTimeout(dockBubbleMenus, 300)
+      dockBubbleMenus()
       const origToggle = editorRef.value && editorRef.value.toggleFullscreen
       if (origToggle) {
         editorRef.value.toggleFullscreen = (...args) => {
@@ -135,7 +163,11 @@ window.addEventListener('message', (event) => {
   const data = event.data || {}
   if (data.type === 'jianji-umo-load') applyOptions(data)
   else if (data.type === 'jianji-umo-theme' && editorRef.value) editorRef.value.setTheme(data.theme)
-  else if (data.type === 'jianji-umo-save-now' && editorRef.value) editorRef.value.saveContent(false)
+  else if (data.type === 'jianji-umo-mode') manualSave = !!data.manual
+  else if (data.type === 'jianji-umo-save-now' && editorRef.value) {
+    forceSave = true
+    editorRef.value.saveContent(false)
+  }
   else if (data.type === 'jianji-umo-exit-fullscreen') {
     const api = editorRef.value;
     if ((document.fullscreenElement || document.querySelector('.umo-editor-is-fullscreen')) && api) {
@@ -151,6 +183,11 @@ window.addEventListener('message', (event) => {
 // 将视图切换快捷键与 Escape 交给宿主窗口，iframe 获得焦点时也能离开笔记页
 window.addEventListener('keydown', (event) => {
   const key = String(event.key || '');
+  if ((event.ctrlKey || event.metaKey) && (key === 's' || key === 'S')) {
+    event.preventDefault();
+    window.parent.postMessage({ type: 'jianji-umo-request-save' }, '*');
+    return;
+  }
   if (key === 'Escape') {
     window.parent.postMessage({ type: 'jianji-umo-keydown', key }, '*');
     return;

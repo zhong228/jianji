@@ -6,7 +6,7 @@
  * 改成与 package.json 一致；打包前的 check:help 脚本会强制校验。
  */
 window.JIANJI_HELP = {
-  version: '2.5.5',
+  version: '2.5.6',
   title: '简记完整使用手册',
   intro: '目标：看完这一份手册，就能独立使用简记的全部主要功能。建议第一次使用时按章节顺序看一遍，之后用左侧目录快速查。',
   sections: [

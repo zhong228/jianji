@@ -7,8 +7,17 @@
   <link rel="stylesheet" href="umo-bundle.css" />
   <style>
     html, body, #umo-app, .jianji-umo-host { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; }
-    /* 悬浮工具栏上移，避免遮挡选中图片与正文 */
-    .umo-editor-bubble-menu { margin-top: -62px !important; }
+    /* 图片/文本浮动工具栏停靠在顶部功能区下方，绝不遮挡正在编辑的图片或选中文字 */
+    body > .umo-editor-bubble-menu.jianji-docked-menu {
+      position: fixed !important;
+      left: 50% !important;
+      top: calc(var(--jianji-toolbar-bottom, 119px) + 8px) !important;
+      bottom: auto !important;
+      margin: 0 !important;
+      transform: translateX(-50%) !important;
+      z-index: 2000 !important;
+      max-width: calc(100vw - 32px) !important;
+    }
     /* 视频节点填充容器，确保可见并可播放 */
     .umo-node-video video { width: 100%; height: 100%; object-fit: contain; background: #000; }
     .umo-node-video .uploading { background: rgba(0, 0, 0, .35); }
