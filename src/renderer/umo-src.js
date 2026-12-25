@@ -17,6 +17,7 @@ if (!document.getElementById('plyr-script')) {
 const editorRef = ref(null)
 let manualSave = false
 let forceSave = false
+let lastSyncedHtml = '<p></p>'
 const options = ref({
   locale: 'zh-CN',
   theme: 'light',
@@ -41,12 +42,18 @@ const options = ref({
     const html = (content && content.html) || ''
     const isForce = forceSave
     forceSave = false
+    // 仅打开笔记、内容未变时，Umo 的定时同步不应把文档标成「有未保存的修改」
+    if (!isForce && html === lastSyncedHtml) {
+      return { status: 'success', message: '', showMessage: false }
+    }
+    lastSyncedHtml = html
     // 标题由简记左侧笔记栏统一管理；page/document 含 Vue 响应式对象无法克隆，只传纯正文字符串
     window.parent.postMessage({ type: 'jianji-umo-save', html, force: isForce }, '*')
     // 定时同步静默进行；手动保存模式下绝不弹「已保存」提示，避免误以为仍在自动保存
     return isForce ? '已保存' : { status: 'success', message: '', showMessage: false }
   },
-  async onFileDelete() {
+  // Umo 的 schema 要求 onFileDelete 为普通函数（[object Function]），不能是 async
+  onFileDelete() {
     // 本地笔记使用内联 data URL / jianji-video://，删除节点即完成清理，无需远端删除
     return true
   },
@@ -156,7 +163,10 @@ function applyOptions(data) {
   if (!api) return
   if (data.theme) api.setTheme(data.theme)
   if (typeof data.title === 'string') api.setDocument({ title: data.title })
-  if (typeof data.content === 'string') api.setContent(data.content || '<p></p>', { emitUpdate: false, focusPosition: false })
+  if (typeof data.content === 'string') {
+    lastSyncedHtml = data.content || '<p></p>'
+    api.setContent(lastSyncedHtml, { emitUpdate: false, focusPosition: false })
+  }
 }
 
 window.addEventListener('message', (event) => {
